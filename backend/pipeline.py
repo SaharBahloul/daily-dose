@@ -106,7 +106,7 @@ def generate(evidence,day,config,previous):
     raise ValueError('Unsupported provider; no fallback')
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--collect-only',action='store_true',help='Check approved feeds without database access or AI calls'); parser.add_argument('--publish',help='Review and publish an existing draft date; never generates'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--retry-failed',action='store_true',help='Clear only a failed date claim before retry'); parser.add_argument('--collect-only',action='store_true',help='Check approved feeds without database access or AI calls'); parser.add_argument('--publish',help='Review and publish an existing draft date; never generates'); args=parser.parse_args()
     if args.collect_only:
         config=json.loads((ROOT/'config.json').read_text())
         evidence=collect(config,datetime.now(timezone.utc))
@@ -119,7 +119,16 @@ def main():
     if args.publish:
         datetime.fromisoformat(args.publish); db.rpc('publish_reviewed_edition',{'p_day':args.publish}); print('Reviewed draft published'); return
     day=datetime.now(ZoneInfo('Europe/Paris')).date().isoformat(); token=str(uuid.uuid4())
-    if not db.rpc('claim_generation',{'p_day':day,'p_token':token}): print('Already generated, locked or published'); return
+    if args.retry_failed:
+        request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')
+    if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):
+        rows=request(db.url+'editions?edition_date=eq.'+day+'&select=payload,status',headers=db.headers)
+        if rows:
+            Path('artifacts').mkdir(exist_ok=True)
+            Path('artifacts/edition.json').write_text(json.dumps(rows[0],indent=2))
+            print('Existing edition exported for review; status: '+rows[0]['status'])
+        else: raise SystemExit('Generation slot still reserved; no draft exists')
+        return
     try:
         config=json.loads((ROOT/'config.json').read_text()); now=datetime.now(timezone.utc)
         evidence=collect(config,now)[:18]
@@ -131,9 +140,11 @@ def main():
         edition,usage=generate(evidence,day,config,previous)
         validate(edition,evidence,day,config['minimum_articles'])
         db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
+        Path('artifacts').mkdir(exist_ok=True)
+        Path('artifacts/edition.json').write_text(json.dumps({'status':'draft','payload':edition},indent=2))
         print('Validated draft saved. Editorial review required; public edition unchanged.')
     except Exception as exc:
         # Do not log request URLs, raw provider bodies, evidence or secrets.
         db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__})
-        print('Generation failed ('+type(exc).__name__+'); previous edition preserved',file=sys.stderr); raise SystemExit(1)
+        print('Generation failed ('+type(exc).__name__+'): '+(str(exc) if isinstance(exc,ValueError) else str(getattr(exc,'code','request failed')))+'; previous edition preserved',file=sys.stderr); raise SystemExit(1)
 if __name__=='__main__': main()

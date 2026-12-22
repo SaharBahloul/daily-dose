@@ -44,8 +44,14 @@ jobs:
           elif [ -n "$PUBLISH_DATE" ]; then
             python -m backend.pipeline --publish "$PUBLISH_DATE"
           else
-            python -m backend.pipeline
+            python -m backend.pipeline --retry-failed
           fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edition-review
+          path: artifacts/edition.json
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Failure notice
         if: failure()
         run: echo '::error::Daily Dose run failed. Last published edition remains available. Inspect Supabase generation_logs and workflow notifications.'
