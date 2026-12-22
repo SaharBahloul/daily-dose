@@ -1,0 +1,293 @@
+{
+  "edition": {
+    "edition_date": "2026-12-22",
+    "sections": [
+      {
+        "name": "World Today",
+        "items": [
+          {
+            "id": "world-nasa-artemis-iii-rollout",
+            "category": "Space Exploration",
+            "headline": "NASA prepares an Artemis III rocket test",
+            "summary": "NASA is preparing to move its Space Launch System rocket to Launch Pad 39B at Kennedy Space Center in Florida for a tanking test ahead of Artemis III. The agency says the move will begin no earlier than December 28, so the rollout is a planned activity, not a completed milestone. Its announcement describes a journey of approximately 4 miles. For readers following lunar exploration, the distinction matters: this is a preparation and testing update, not news that the mission has launched.",
+            "context": "",
+            "why_it_matters": "The linked NASA announcement gives the coverage details and is the place to check for changes to the timetable.",
+            "event_date": null,
+            "source_ids": [
+              "b4cd195f2183a0503731"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "b4cd195f2183a0503731",
+                "quote": "NASA is preparing for another step toward the Artemis III mission as its SLS (Space Launch System) rocket rolls to Launch Pad 39B to undergo a tanking test at the agency\u2019s Kennedy Space Center in Florida."
+              },
+              {
+                "source_id": "b4cd195f2183a0503731",
+                "quote": "The agency is targeting no earlier than 6 a.m. EST Monday, Dec. 28, to begin the multi-hour, approximately 4-mile"
+              }
+            ]
+          },
+          {
+            "id": "world-nasa-iss-spacewalks",
+            "category": "Space Operations",
+            "headline": "Spacewalks planned after a space-station cooling problem",
+            "summary": "NASA has announced coverage of a series of US spacewalks to restore one of the International Space Station\u2019s two external cooling loops. The agency says the loop shut down unexpectedly on December 21. These loops help regulate temperatures, which explains why restoring the affected system matters to station operations. The first spacewalk is scheduled for December 24; it has not yet taken place in this edition. The announcement concerns a specific cooling-system problem and planned repair work. It should not be read as evidence that both cooling loops have failed.",
+            "context": "",
+            "why_it_matters": "Readers who want the operational timetable and subsequent updates can follow the NASA source.",
+            "event_date": null,
+            "source_ids": [
+              "32735b7ec05b5da999d9"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "32735b7ec05b5da999d9",
+                "quote": "NASA will provide coverage of a series of U.S. spacewalks to restore functionality to one of the International Space Station\u2019s two external cooling loops, which help regulate temperatures, after one of the loops shutdown unexpectedly on Dec. 21."
+              },
+              {
+                "source_id": "32735b7ec05b5da999d9",
+                "quote": "The first spacewalk is scheduled to begin at 7 a.m. EST on Thursday, Dec. 24"
+              }
+            ]
+          },
+          {
+            "id": "world-nasa-moon-base-contract",
+            "category": "Defense & Aerospace",
+            "headline": "NASA awards a lunar infrastructure delivery contract",
+            "summary": "NASA has awarded Voyager Technologies a contract to deliver the Lunar Infrastructure Demonstration-1 payload, developed by Northrop Grumman, to the lunar South Pole region. The award is part of the first phase of the agency\u2019s Moon Base development effort. NASA puts the contract\u2019s value at approximately $160 million, including two options, covering integration, testing and delivery to the lunar surface. This is a contract award rather than a startup funding round, and it does not mean the payload has already reached the Moon.",
+            "context": "",
+            "why_it_matters": "The distinction helps explain the announcement: NASA is commissioning future work, while successful testing and delivery remain separate outcomes.",
+            "event_date": null,
+            "source_ids": [
+              "bad74d8359e6338c0190"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "bad74d8359e6338c0190",
+                "quote": "NASA awarded Voyager Technologies a contract to deliver NASA\u2019s LID-1 (Lunar Infrastructure Demonstration-1) payload developed by Northrop Grumman to the lunar South Pole region as part of the first phase of Moon Base development."
+              },
+              {
+                "source_id": "bad74d8359e6338c0190",
+                "quote": "The contract, including two options, is valued at approximately $160 million for integration, testing, and delivering LID-1 to the lunar surface"
+              }
+            ]
+          },
+          {
+            "id": "world-fed-bank-capital-rules",
+            "category": "Banking & Regulation",
+            "headline": "Federal Reserve keeps an additional bank capital requirement steady",
+            "summary": "The Federal Reserve Board says its additional capital requirement for the largest and most complex banks will remain at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect. This is a decision about a particular banking requirement; it is not an announcement that every banking rule or interest rate will remain unchanged. The important point is continuity: affected institutions are being told that this requirement is maintained at its existing level for the stated period, subject to the final rule taking effect.",
+            "context": "",
+            "why_it_matters": "The Board\u2019s release provides the precise scope and wording for readers who want the regulatory detail.",
+            "event_date": null,
+            "source_ids": [
+              "74775371bbd92ef72bcd"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "74775371bbd92ef72bcd",
+                "quote": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Startup Radar",
+        "items": []
+      },
+      {
+        "name": "Emerging Trends",
+        "items": []
+      },
+      {
+        "name": "Career Intelligence",
+        "items": []
+      },
+      {
+        "name": "Real Earnings",
+        "items": []
+      },
+      {
+        "name": "English Vocabulary",
+        "items": []
+      },
+      {
+        "name": "Two Facts of the Day",
+        "items": [
+          {
+            "id": "fact-large-magellanic-cloud-size",
+            "category": "Astronomy",
+            "headline": "The Large Magellanic Cloud Spans Ten Times the Width of a Full Moon",
+            "summary": "NASA describes the Large Magellanic Cloud as a satellite galaxy of the Milky Way. Its apparent area in the sky is twice as tall and 10 times wider than the area covered by a full moon. This is a comparison of how much sky it occupies as viewed from Earth, rather than a statement that the galaxy is physically only slightly larger than the Moon.",
+            "context": "",
+            "why_it_matters": "The NASA source accompanies an image of this neighbouring galaxy.",
+            "event_date": null,
+            "source_ids": [
+              "6d2aa140b855ce62a33a"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "6d2aa140b855ce62a33a",
+                "quote": "The LMC, a satellite galaxy of our Milky Way, is so large and near that it spans a sky area twice as tall and 10 times wider than a full moon covers."
+              }
+            ]
+          },
+          {
+            "id": "fact-curiosity-sol-power-winter",
+            "category": "Planetary Science",
+            "headline": "Winter shapes a Mars rover\u2019s working day",
+            "summary": "A Curiosity mission update says it is winter on Mars and that the team must consider available power when planning its work. The same update describes the rover continuing its climb up the Valle Grande feature in Gale crater. Exploration therefore involves planning around available energy as well as deciding which geological features to investigate.",
+            "context": "",
+            "why_it_matters": "This is an operational observation from the mission update, not a claim that the rover has stopped working.",
+            "event_date": null,
+            "source_ids": [
+              "96e5af4574c86620fd8e"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "96e5af4574c86620fd8e",
+                "quote": "It is winter on Mars, so we must consider the amount of power available in our planning."
+              },
+              {
+                "source_id": "96e5af4574c86620fd8e",
+                "quote": "This week, we continued our climb up the \u201cValle Grande\u201d feature in our continued quest for discovery in Gale crater."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "b4cd195f2183a0503731",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/news-release/nasa-sets-artemis-iii-short-stack-rollout-tanking-test-coverage/",
+      "published_at": "2026-12-22T22:28:49+00:00",
+      "title": "NASA Sets Artemis III Short Stack Rollout, Tanking Test Coverage",
+      "text": "NASA is preparing for another step toward the Artemis III mission as its SLS (Space Launch System) rocket rolls to Launch Pad 39B to undergo a tanking test at the agency\u2019s Kennedy Space Center in Florida. The agency is targeting no earlier than 6 a.m. EST Monday, Dec. 28, to begin the multi-hour, approximately 4-mile [\u2026]",
+      "primary": true,
+      "score": 0.9195991857264385
+    },
+    {
+      "id": "32735b7ec05b5da999d9",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/news-release/nasa-to-cover-us-spacewalks-to-fix-thermal-issue-replace-pump-module/",
+      "published_at": "2026-12-22T21:57:06+00:00",
+      "title": "NASA to Cover US Spacewalks to Fix Thermal Issue, Replace Pump Module",
+      "text": "NASA will provide coverage of a series of U.S. spacewalks to restore functionality to one of the International Space Station\u2019s two external cooling loops, which help regulate temperatures, after one of the loops shutdown unexpectedly on Dec. 21. The first spacewalk is scheduled to begin at 7 a.m. EST on Thursday, Dec. 24, with coverage [\u2026]",
+      "primary": true,
+      "score": 0.9191272115200894
+    },
+    {
+      "id": "8e794b3c946a1163848c",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/news-release/nasas-golden-age-historic-2026-from-moon-to-mars/",
+      "published_at": "2026-12-22T20:29:55+00:00",
+      "title": "NASA\u2019s Golden Age: Historic 2026, From Moon to Mars",
+      "text": "2026 was a historic year for NASA. Sending astronauts around the Moon for the first time in more than 50 years and bringing them home safely during the Artemis II mission was just the beginning. This year NASA also announced plans for building humanity\u2019s first Moon Base and launched its next-generation Nancy Grace Roman Space [\u2026]",
+      "primary": true,
+      "score": 0.9178298404883433
+    },
+    {
+      "id": "6d2aa140b855ce62a33a",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/image-article/space-out-in-the-large-magellanic-cloud/",
+      "published_at": "2026-12-22T15:57:10+00:00",
+      "title": "Space Out in the Large Magellanic Cloud",
+      "text": "The Large Magellanic Cloud (LMC) sparkles with stars in this image captured by NASA\u2019s Nancy Grace Roman Space Telescope and released December 2026. The LMC, a satellite galaxy of our Milky Way, is so large and near that it spans a sky area twice as tall and 10 times wider than a full moon covers. [\u2026]",
+      "primary": true,
+      "score": 0.9137710607264385
+    },
+    {
+      "id": "c2616efe866e181298d6",
+      "publisher": "NASA",
+      "url": "https://science.nasa.gov/image-article/apod-2026-december-22-stars-dance-and-sing-with-gaia/",
+      "published_at": "2026-12-22T05:05:00+00:00",
+      "title": "APOD: 2026 December 22 \u2013 Stars Dance and Sing with Gaia",
+      "text": "APOD Science APOD APOD: 2026 December 22 \u2013\u2026 Today\u2019s APOD Archive Submissions Search APOD Calendar RSS Education About Discuss \u00a0 APOD Astronomy Picture of the Day Discover the cosmos! Each day a different image or photograph of our fascinating universe is featured, along with a brief explanation written by a professional astronomer. Stars Dance and [\u2026]",
+      "primary": true,
+      "score": 0.9040661996153274
+    },
+    {
+      "id": "96e5af4574c86620fd8e",
+      "publisher": "NASA",
+      "url": "https://science.nasa.gov/blog/curiosity-blog-sols-5104-5110-imaging-sedimentological-features-at-valle-grande/",
+      "published_at": "2026-12-21T23:43:48+00:00",
+      "title": "Curiosity Blog, Sols 5104-5110: Imaging Sedimentological Features at \u2018Valle Grande\u2019",
+      "text": "Written by Benjamin Tutolo, Professor, University of Calgary Earth planning date: Friday, Dec. 18, 2026 This week, we continued our climb up the \u201cValle Grande\u201d feature in our continued quest for discovery in Gale crater. It is winter on Mars, so we must consider the amount of power available in our planning. Nevertheless, our team [\u2026]",
+      "primary": true,
+      "score": 0.8992864377105655
+    },
+    {
+      "id": "bad74d8359e6338c0190",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/news-release/nasa-awards-contracts-to-expand-moon-base-development/",
+      "published_at": "2026-12-21T22:06:50+00:00",
+      "title": "NASA Awards Contracts to Expand Moon Base Development",
+      "text": "NASA awarded Voyager Technologies a contract to deliver NASA\u2019s LID-1 (Lunar Infrastructure Demonstration-1) payload developed by Northrop Grumman to the lunar South Pole region as part of the first phase of Moon Base development. The contract, including two options, is valued at approximately $160 million for integration, testing, and delivering LID-1 to the lunar surface [\u2026]",
+      "primary": true,
+      "score": 0.8978434813613592
+    },
+    {
+      "id": "ffc0746352c3f1befd86",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/news-release/nasa-moon-joy-exhibit-shares-artemis-ii-with-orlando-travelers/",
+      "published_at": "2026-12-21T21:27:20+00:00",
+      "title": "NASA \u2018Moon Joy\u2019 Exhibit Shares Artemis II with Orlando Travelers",
+      "text": "Visitors to Orlando International Airport in Florida can experience the Moon through the eyes of the Artemis II astronauts in \u201cMoon Joy,\u201d a new NASA photography exhibit featuring images selected by the crew and accompanied by their personal reflections. NASA astronauts Reid Wiseman, Victor Glover, and Christina Koch, along with CSA (Canadian Space Agency) astronaut [\u2026]",
+      "primary": true,
+      "score": 0.8972556837423115
+    },
+    {
+      "id": "23ded68d04fc4ae6b575",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/image-article/nasa-looks-ahead-to-moon-base-mission-control/",
+      "published_at": "2026-12-21T21:05:16+00:00",
+      "title": "NASA Looks Ahead to Moon Base Mission Control",
+      "text": "NASA leaders and Apollo flight director Gene Kranz came together at Johnson Space Center to share the agency\u2019s vision for Moon Base Mission Control.",
+      "primary": true,
+      "score": 0.8969273107264385
+    },
+    {
+      "id": "74775371bbd92ef72bcd",
+      "publisher": "Federal Reserve Board",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm",
+      "published_at": "2026-12-21T21:00:00+00:00",
+      "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+      "text": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+      "primary": true,
+      "score": 0.8968489377105655
+    },
+    {
+      "id": "823db97135de9db345af",
+      "publisher": "NASA",
+      "url": "https://science.nasa.gov/missions/lro/how-to-fly-moon-spacecraft-for-decades-on-single-tank-of-fuel/",
+      "published_at": "2026-12-21T20:28:21+00:00",
+      "title": "NASA Learned How to Fly Spacecraft for Decades on Single Tank of Fuel",
+      "text": "LRO has virtually eliminated the need to fire its thrusters to perform a critical maneuver that previously accounted for most of the spacecraft\u2019s fuel use.",
+      "primary": true,
+      "score": 0.8963779555677084
+    },
+    {
+      "id": "8180dba282188de88949",
+      "publisher": "Federal Reserve Board",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm",
+      "published_at": "2026-12-17T20:30:00+00:00",
+      "title": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+      "text": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+      "primary": true,
+      "score": 0.8106882234248513
+    },
+    {
+      "id": "716d09a45ee613454462",
+      "publisher": "Federal Reserve Board",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm",
+      "published_at": "2026-12-17T16:00:00+00:00",
+      "title": "Federal Reserve Board announces termination of enforcement action with Peoples-Marion Bancorp, Inc. and The Peoples Bank",
+      "text": "Federal Reserve Board announces termination of enforcement action with Peoples-Marion Bancorp, Inc. and The Peoples Bank",
+      "primary": true,
+      "score": 0.8066703662819941
+    }
+  ]
+}

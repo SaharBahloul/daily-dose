@@ -5,6 +5,10 @@ on:
       timezone: Europe/Paris
   workflow_dispatch:
     inputs:
+      publish_first_reviewed:
+        description: Publish the checked-in reviewed first edition without AI calls
+        type: boolean
+        default: false
       collect_only:
         description: Check feeds without AI calls or database writes
         type: boolean
@@ -29,6 +33,7 @@ jobs:
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
+      PUBLISH_FIRST_REVIEWED: ${{ inputs.publish_first_reviewed }}
       COLLECT_ONLY: ${{ inputs.collect_only }}
       PUBLISH_DATE: ${{ inputs.publish_date }}
     steps:
@@ -39,7 +44,9 @@ jobs:
       - name: Generate or publish reviewed draft
         shell: bash
         run: |
-          if [ "$COLLECT_ONLY" = "true" ]; then
+          if [ "$PUBLISH_FIRST_REVIEWED" = "true" ]; then
+            python -m backend.pipeline --publish-first-reviewed
+          elif [ "$COLLECT_ONLY" = "true" ]; then
             python -m backend.pipeline --collect-only
           elif [ -n "$PUBLISH_DATE" ]; then
             python -m backend.pipeline --publish "$PUBLISH_DATE"

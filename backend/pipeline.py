@@ -106,7 +106,7 @@ def generate(evidence,day,config,previous):
     raise ValueError('Unsupported provider; no fallback')
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--retry-failed',action='store_true',help='Clear only a failed date claim before retry'); parser.add_argument('--collect-only',action='store_true',help='Check approved feeds without database access or AI calls'); parser.add_argument('--publish',help='Review and publish an existing draft date; never generates'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--publish-first-reviewed',action='store_true',help='Validate and publish the checked-in first editorial edition without AI calls'); parser.add_argument('--retry-failed',action='store_true',help='Clear only a failed date claim before retry'); parser.add_argument('--collect-only',action='store_true',help='Check approved feeds without database access or AI calls'); parser.add_argument('--publish',help='Review and publish an existing draft date; never generates'); args=parser.parse_args()
     if args.collect_only:
         config=json.loads((ROOT/'config.json').read_text())
         evidence=collect(config,datetime.now(timezone.utc))
@@ -116,6 +116,16 @@ def main():
         if not evidence: raise SystemExit(1)
         return
     db=Database()
+    if args.publish_first_reviewed:
+        reviewed=json.loads((ROOT/'first-edition-review.json').read_text())
+        day=reviewed['edition']['edition_date']; token=str(uuid.uuid4())
+        edition=validate(reviewed['edition'],reviewed['evidence'],day)
+        request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')
+        if not db.rpc('claim_generation',{'p_day':day,'p_token':token}): raise SystemExit('Existing edition or active claim; no overwrite')
+        db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':{},'p_provider':'editorial','p_model':'human-reviewed-source-evidence'})
+        db.rpc('publish_reviewed_edition',{'p_day':day})
+        print('Reviewed first edition published: '+day)
+        return
     if args.publish:
         datetime.fromisoformat(args.publish); db.rpc('publish_reviewed_edition',{'p_day':args.publish}); print('Reviewed draft published'); return
     day=datetime.now(ZoneInfo('Europe/Paris')).date().isoformat(); token=str(uuid.uuid4())
