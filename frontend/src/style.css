@@ -24,3 +24,13 @@ header{padding-top:12px;height:80px}.logo{color:var(--foreground,#17213a);font-s
 article h3{font-size:clamp(27px,4.5vw,36px);line-height:1.2}
 .section:has(.empty) .section-title{margin-bottom:16px}
 @media(max-width:600px){.section-title h2,.section:has(.empty) .section-title h2{font-size:38px;letter-spacing:-.7px}.section-title{margin-bottom:24px;padding-bottom:16px}article h3{font-size:29px}}
+
+/* Explicit hierarchy for section headings, stories, and dictionary entries. */
+#feed .section-title h2{font-family:Georgia,serif;font-size:48px;font-weight:700;line-height:1.15;letter-spacing:-.8px}
+#feed article.story-entry h3{font-size:30px;font-weight:700;line-height:1.25;letter-spacing:-.4px}
+#feed article.vocabulary-entry h3{font-size:27px;font-weight:700;line-height:1.3;letter-spacing:-.3px;margin:12px 0}
+.vocabulary-entry .translation{font-size:19px;margin:0 0 14px}
+.vocabulary-entry .story-paragraph{font-size:18px;line-height:1.6}
+.vocabulary-entry blockquote{margin:16px 0 0;padding-left:15px;border-left:3px solid var(--line);font-size:16px;color:var(--muted)}
+article>.eyebrow{font-size:11px;letter-spacing:.7px;font-weight:500}
+@media(max-width:600px){#feed .section-title h2{font-size:39px}#feed article.story-entry h3{font-size:27px}#feed article.vocabulary-entry h3{font-size:25px}}
