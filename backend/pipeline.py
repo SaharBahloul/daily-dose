@@ -57,6 +57,8 @@ def validate(edition, evidence, day, minimum=5):
                 if not isinstance(item.get(field),str) or not item[field].strip(): raise ValueError('Missing '+field)
             if item['id'] in ids or not re.fullmatch('[a-zA-Z0-9_-]{1,80}',item['id']): raise ValueError('Duplicate/invalid ID')
             ids.add(item['id']); count+=1
+            # Model output cannot select remote photos or assert image licensing.
+            item.pop('image',None)
             refs=item.get('source_ids',[])
             if not refs or any(s not in sources for s in refs): raise ValueError('Unknown source')
             quotes=item.get('evidence_quotes',[])
