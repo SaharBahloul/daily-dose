@@ -17,3 +17,10 @@ header{padding-top:12px;height:80px}.logo{color:var(--foreground,#17213a);font-s
 .chapter-progress{grid-template-columns:repeat(5,1fr)}
 
 .daily-intro{padding:42px 0 32px}.daily-intro h1{font:bold clamp(58px,11vw,88px)/1.08 Georgia,serif;letter-spacing:-3px;margin:0 0 16px}.daily-intro>p{font:bold clamp(20px,4vw,27px)/1.4 Georgia,serif;margin:0}.refresh-details{display:flex;flex-direction:column;gap:6px;margin-top:27px;font-size:12px;color:var(--muted);line-height:1.6}.welcome-state{min-height:0;padding:16px 0 48px;justify-content:flex-start}.welcome-state .edition-note{margin-top:0}@media(max-width:600px){.daily-intro{padding-block:30px 26px}.refresh-details{font-size:11px;margin-top:22px}}
+
+/* Section headings lead the editorial hierarchy on desktop and mobile. */
+.section-title{margin:0 0 28px;padding-bottom:18px;border-bottom:2px solid var(--accent)}
+.section-title h2,.section:has(.empty) .section-title h2{font:700 clamp(38px,6.5vw,54px)/1.12 Georgia,serif;letter-spacing:-1px;color:var(--accent);margin:0}
+article h3{font-size:clamp(27px,4.5vw,36px);line-height:1.2}
+.section:has(.empty) .section-title{margin-bottom:16px}
+@media(max-width:600px){.section-title h2,.section:has(.empty) .section-title h2{font-size:38px;letter-spacing:-.7px}.section-title{margin-bottom:24px;padding-bottom:16px}article h3{font-size:29px}}
