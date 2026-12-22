@@ -1,0 +1,44 @@
+name: Daily edition
+on:
+  schedule:
+    - cron: '0 7 * * *'
+      timezone: Europe/Paris
+  workflow_dispatch:
+    inputs:
+      publish_date:
+        description: 'Publish a reviewed draft (YYYY-MM-DD); leave empty to generate'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: daily-dose-generation
+  cancel-in-progress: false
+jobs:
+  edition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: editorial
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      PUBLISH_DATE: ${{ inputs.publish_date }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate or publish reviewed draft
+        shell: bash
+        run: |
+          if [ -n "$PUBLISH_DATE" ]; then
+            python -m backend.pipeline --publish "$PUBLISH_DATE"
+          else
+            python -m backend.pipeline
+          fi
+      - name: Failure notice
+        if: failure()
+        run: echo '::error::Daily Dose run failed. Last published edition remains available. Inspect Supabase generation_logs and workflow notifications.'

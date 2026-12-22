@@ -1,0 +1,4 @@
+# Contributing
+Clone the repository, use Node 22 and Python 3.12+, run npm ci in frontend and copy only public variables to frontend/.env.local. Run npm run dev locally. Run Python unittest discovery from repository root and npm run build in frontend before a pull request. CI repeats these checks without live API calls.
+
+Add permitted sources in backend/config.json with a permission note and reliability/importance/education scores. Improve backend/prompt.txt using mock evidence, never live quotas by default. Add regression tests for validation changes. Keep changes small, describe user impact and tests, and submit a pull request. Do not commit evidence without redistribution rights, user data, keys or generated live fixtures. Ask the owner about the pending code license before redistributing original code.
