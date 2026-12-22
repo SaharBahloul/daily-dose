@@ -1,11 +1,17 @@
 import unittest
 from unittest.mock import patch
-from backend.pipeline import validate,SECTIONS,generate
+from backend.pipeline import validate,SECTIONS,generate,collect
+from datetime import datetime,timezone
 class ValidationTests(unittest.TestCase):
  def fixture(self):
   source=dict(id='s',publisher='Official',url='https://example.org/report',published_at='2026-12-22T06:00:00+00:00',text='Evidence says revenue is 10 million.',primary=True)
   def item(i): return dict(id=str(i),category='Science',headline='A fact',summary='Evidence says revenue is 10 million.',why_it_matters='Context',event_date=None,source_ids=['s'],evidence_quotes=[dict(source_id='s',quote=source['text'])])
   return dict(edition_date='2026-12-22',sections=[dict(name=n,items=[item(1),item(2)] if i==6 else []) for i,n in enumerate(SECTIONS)]),[source]
+ def test_one_failed_feed_does_not_stop_others(self):
+  config=dict(sources=[dict(url='https://example.org/a',publisher='A',approved=True,permission_note='test'),dict(url='https://example.org/b',publisher='B',approved=True,permission_note='test')],weights=dict(freshness=.15,originality=.1))
+  xml=('<rss><channel><item><title>Report</title><link>https://example.org/report</link><pubDate>Tue, 22 Dec 2026 06:00:00 GMT</pubDate><description>'+('Permitted evidence. '*12)+'</description></item></channel></rss>').encode()
+  with patch('backend.pipeline.request',side_effect=[RuntimeError(),xml]):
+   self.assertEqual(len(collect(config,datetime(2026,12,22,12,tzinfo=timezone.utc))),1)
  def test_valid(self):
   e,s=self.fixture();self.assertEqual(len(validate(e,s,'2026-12-22',2)['sources']),1)
  def test_invented_source_rejected(self):

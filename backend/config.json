@@ -1,1 +1,36 @@
-{"max_input_chars":48000,"max_output_tokens":6000,"max_calls":1,"max_retries":0,"minimum_articles":5,"weights":{"reliability":0.25,"importance":0.30,"education":0.20,"freshness":0.15,"originality":0.10},"sources":[]}
+{
+  "max_input_chars": 48000,
+  "max_output_tokens": 6000,
+  "max_calls": 1,
+  "max_retries": 0,
+  "minimum_articles": 5,
+  "weights": {
+    "reliability": 0.25,
+    "importance": 0.3,
+    "education": 0.2,
+    "freshness": 0.15,
+    "originality": 0.1
+  },
+  "sources": [
+    {
+      "url": "https://www.nasa.gov/feed/",
+      "publisher": "NASA",
+      "approved": true,
+      "permission_note": "NASA factual educational use with attribution; exclude third-party media. https://www.nasa.gov/nasa-brand-center/images-and-media/ reviewed 2026-12-22",
+      "primary": true,
+      "reliability": 1,
+      "importance": 0.8,
+      "education": 0.9
+    },
+    {
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "publisher": "Federal Reserve Board",
+      "approved": true,
+      "permission_note": "Board-origin information public domain unless otherwise indicated; attribute Board. https://www.federalreserve.gov/disclaimer.htm reviewed 2026-12-22",
+      "primary": true,
+      "reliability": 1,
+      "importance": 0.8,
+      "education": 0.9
+    }
+  ]
+}

@@ -18,8 +18,12 @@ def collect(config, now):
     for source in config['sources']:
         if not source.get('approved') or not source.get('permission_note'): continue
         if not source['url'].startswith('https://'): raise ValueError('HTTPS feeds only')
-        raw=request(source['url'],headers={'User-Agent':'DailyDose/0.1 authorized-feed-reader'})
-        feed=ET.fromstring(raw)
+        try:
+            raw=request(source['url'],headers={'User-Agent':'DailyDose/0.1 authorized-feed-reader'})
+            feed=ET.fromstring(raw)
+        except Exception as exc:
+            print('Feed unavailable: '+source['publisher']+' ('+type(exc).__name__+')',file=sys.stderr)
+            continue
         entries=feed.findall('.//item')+feed.findall('.//{http://www.w3.org/2005/Atom}entry')
         for item in entries[:40]:
             def val(rss,atom): return item.findtext(rss) or item.findtext('{http://www.w3.org/2005/Atom}'+atom) or ''
@@ -97,7 +101,15 @@ def generate(evidence,day,config,previous):
     raise ValueError('Unsupported provider; no fallback')
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--publish',help='Review and publish an existing draft date; never generates'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--collect-only',action='store_true',help='Check approved feeds without database access or AI calls'); parser.add_argument('--publish',help='Review and publish an existing draft date; never generates'); args=parser.parse_args()
+    if args.collect_only:
+        config=json.loads((ROOT/'config.json').read_text())
+        evidence=collect(config,datetime.now(timezone.utc))
+        for source in config['sources']:
+            print(source['publisher']+': '+str(sum(e['publisher']==source['publisher'] for e in evidence))+' fresh usable items')
+        print('Total evidence items: '+str(len(evidence)))
+        if not evidence: raise SystemExit(1)
+        return
     db=Database()
     if args.publish:
         datetime.fromisoformat(args.publish); db.rpc('publish_reviewed_edition',{'p_day':args.publish}); print('Reviewed draft published'); return
