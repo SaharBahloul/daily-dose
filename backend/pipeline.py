@@ -14,36 +14,8 @@ def request(url, data=None, headers=None, method=None, timeout=45):
         return json.loads(raw) if 'json' in response.headers.get('Content-Type','') else raw
 
 def collect(config, now):
-    evidence=[]; seen=set()
-    for source in config['sources']:
-        if not source.get('approved') or not source.get('permission_note'): continue
-        if not source['url'].startswith('https://'): raise ValueError('HTTPS feeds only')
-        try:
-            raw=request(source['url'],headers={'User-Agent':'DailyDose/0.1 authorized-feed-reader'})
-            feed=ET.fromstring(raw)
-        except Exception as exc:
-            print('Feed unavailable: '+source['publisher']+' ('+type(exc).__name__+')',file=sys.stderr)
-            continue
-        entries=feed.findall('.//item')+feed.findall('.//{http://www.w3.org/2005/Atom}entry')
-        for item in entries[:40]:
-            def val(rss,atom): return item.findtext(rss) or item.findtext('{http://www.w3.org/2005/Atom}'+atom) or ''
-            link=val('link','id'); atomlink=item.find('{http://www.w3.org/2005/Atom}link')
-            if atomlink is not None: link=atomlink.get('href','')
-            title=val('title','title').strip(); stamp=val('pubDate','published') or val('date','updated')
-            try:
-                try: date=email.utils.parsedate_to_datetime(stamp)
-                except (ValueError,TypeError): date=datetime.fromisoformat(stamp.replace('Z','+00:00'))
-                if date.tzinfo is None: continue
-            except (ValueError,TypeError): continue
-            if not now-timedelta(days=7)<=date<=now: continue
-            key=re.sub(r'\W+','',title.lower())
-            if key in seen or link in seen or not link.startswith('https://'): continue
-            # Only permitted feed text; never infer an article from its headline.
-            text=html.unescape(re.sub('<[^>]*>',' ',val('description','summary'))).strip()[:4000]
-            if len(text)<100: continue
-            seen.update([key,link])
-            evidence.append(dict(id=hashlib.sha256(link.encode()).hexdigest()[:20],publisher=source['publisher'],url=link,published_at=date.isoformat(),title=title,text=text,primary=source.get('primary',False),score=sum(config['weights'].get(k,0)*source.get(k,0) for k in ['reliability','importance','education'])+config['weights']['freshness']*max(0,1-(now-date).total_seconds()/604800)+config['weights']['originality']))
-    return sorted(evidence,key=lambda x:x['score'],reverse=True)
+    from backend.retrieval import collect_sources
+    return collect_sources(config,now,request)
 
 def validate(edition, evidence, day, minimum=5):
     if edition.get('edition_date')!=day: raise ValueError('Wrong edition date')
@@ -78,7 +50,8 @@ def validate(edition, evidence, day, minimum=5):
             if section['name']=='Real Earnings' and not any(sources[r]['primary'] for r in refs): raise ValueError('Earnings need primary evidence')
             text=' '.join(str(item.get(f,'')) for f in ['headline','summary','context','why_it_matters'])
             corpus=' '.join(sources[r]['text'] for r in refs)
-            if any(number not in corpus for number in re.findall(r'\d+(?:[.,]\d+)*',text)): raise ValueError('Numeric claim absent from evidence')
+            for number in re.findall(r'\d+(?:[.,]\d+)*',text):
+                if number.replace(',','') not in {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',corpus)}: raise ValueError('Numeric claim '+number+' absent from evidence for '+item['id'])
     if len(sections[-1]['items'])!=2: raise ValueError('Exactly two sourced facts required')
     if count<minimum: raise ValueError('Insufficient evidence')
     # Structural checks do not prove semantic entailment; publication requires review.
@@ -91,10 +64,10 @@ class Database:
         key=os.environ['SUPABASE_SERVICE_ROLE_KEY']; self.headers={'apikey':key,'Authorization':'Bearer '+key}
     def rpc(self,name,data): return request(self.url+'rpc/'+name,data,self.headers)
 
-def generate(evidence,day,config,previous):
+def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
-    if not model or config['max_calls']!=1 or config['max_retries']!=0: raise ValueError('MVP permits one call, no automatic retries')
-    prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)
+    if not model or config['max_calls'] not in (1,2) or config['max_retries']!=0: raise ValueError('Only one generation and one audit call permitted; no automatic retries')
+    prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
     if provider=='groq':
         data=request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key})
@@ -102,7 +75,9 @@ def generate(evidence,day,config,previous):
     if provider=='gemini':
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
         data=request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens']}},{'x-goog-api-key':key},timeout=180)
-        return json.loads(data['candidates'][0]['content']['parts'][0]['text']),data.get('usageMetadata',{})
+        candidate=data.get('candidates',[{}])[0]
+        if candidate.get('finishReason') not in (None,'STOP'): raise ValueError('AI response incomplete: '+str(candidate.get('finishReason')))
+        return json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),data.get('usageMetadata',{})
     raise ValueError('Unsupported provider; no fallback')
 
 def main():

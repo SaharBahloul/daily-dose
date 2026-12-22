@@ -5,6 +5,10 @@ on:
       timezone: Europe/Paris
   workflow_dispatch:
     inputs:
+      test_live:
+        description: Test live retrieval, AI audit and photos without changing published content
+        type: boolean
+        default: false
       publish_global_reviewed:
         description: Publish the researched global edition without AI calls
         type: boolean
@@ -29,7 +33,7 @@ concurrency:
 jobs:
   edition:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     environment: editorial
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -37,6 +41,7 @@ jobs:
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
+      TEST_LIVE: ${{ inputs.test_live }}
       PUBLISH_GLOBAL_REVIEWED: ${{ inputs.publish_global_reviewed }}
       PUBLISH_FIRST_REVIEWED: ${{ inputs.publish_first_reviewed }}
       COLLECT_ONLY: ${{ inputs.collect_only }}
@@ -46,10 +51,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Generate or publish reviewed draft
+      - name: Retrieve, validate and auto-publish daily edition
         shell: bash
         run: |
-          if [ "$PUBLISH_GLOBAL_REVIEWED" = "true" ]; then
+          if [ "$TEST_LIVE" = "true" ]; then
+            python -m backend.automation --test-live
+          elif [ "$PUBLISH_GLOBAL_REVIEWED" = "true" ]; then
             python -m backend.pipeline --publish-global-reviewed
           elif [ "$PUBLISH_FIRST_REVIEWED" = "true" ]; then
             python -m backend.pipeline --publish-first-reviewed
@@ -58,7 +65,7 @@ jobs:
           elif [ -n "$PUBLISH_DATE" ]; then
             python -m backend.pipeline --publish "$PUBLISH_DATE"
           else
-            python -m backend.pipeline --retry-failed
+            python -m backend.automation
           fi
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,0 +1,105 @@
+"""Bounded, permission-configured RSS retrieval and licensed context photography."""
+import concurrent.futures, email.utils, hashlib, html, json, re, sys, urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import timedelta
+from html.parser import HTMLParser
+from pathlib import Path
+
+class TextOnly(HTMLParser):
+    def __init__(self): super().__init__(convert_charrefs=True); self.parts=[]; self.skip=0
+    def handle_starttag(self,tag,attrs):
+        if tag in ('script','style','nav','header','footer','svg'): self.skip+=1
+        if tag in ('p','h1','h2','li','br') and not self.skip:self.parts.append('\n')
+    def handle_endtag(self,tag):
+        if tag in ('script','style','nav','header','footer','svg') and self.skip:self.skip-=1
+    def handle_data(self,data):
+        if not self.skip:self.parts.append(data)
+def text_only(value):
+    parser=TextOnly();parser.feed(value);return re.sub(r'\s+',' ',''.join(parser.parts)).strip()
+def safe_url(value,hosts=None):
+    p=urllib.parse.urlsplit(value)
+    return p.scheme=='https' and bool(p.hostname) and not p.username and not p.password and (hosts is None or any(p.hostname==h or p.hostname.endswith('.'+h) for h in hosts))
+def collect_sources(config,now,request):
+    def one(source):
+        if not source.get('approved') or not source.get('permission_note'):return []
+        if not safe_url(source['url']):raise ValueError('Unsafe feed URL')
+        try:
+            raw=request(source['url'],headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=25)
+            feed=ET.fromstring(raw);out=[]
+            entries=feed.findall('.//item')+feed.findall('.//{http://www.w3.org/2005/Atom}entry')
+            for item in entries[:source.get('max_items',8)]:
+                def val(rss,atom):return item.findtext(rss) or item.findtext('{http://www.w3.org/2005/Atom}'+atom) or ''
+                url=val('link','id');link=item.find('{http://www.w3.org/2005/Atom}link')
+                if link is not None:url=link.get('href','')
+                if not safe_url(url):continue
+                stamp=val('pubDate','published') or val('date','updated')
+                try:
+                    try:date=email.utils.parsedate_to_datetime(re.sub(r' EET$',' +0200',re.sub(r' EEST$',' +0300',stamp)))
+                    except (ValueError,TypeError):date=__import__('datetime').datetime.fromisoformat(stamp.replace('Z','+00:00'))
+                    if date.tzinfo is None or not now-timedelta(days=7)<=date<=now:continue
+                except (ValueError,TypeError):continue
+                title=text_only(val('title','title'));author=item.findtext('{http://purl.org/dc/elements/1.1/}creator') or val('author','author')
+                if source.get('require_author') and not author:continue
+                content=(val('description','summary') if source.get('excerpt_only') else item.findtext('{http://purl.org/rss/1.0/modules/content/}encoded') or val('description','summary') or val('content','content'))
+                text=text_only(content)
+                if source.get('excerpt_only'):text=text[:1800]
+                # Fetch only a configured publisher's own public article, never arbitrary model-selected URLs.
+                if source.get('fetch_article') and len(text)<900 and urllib.parse.urlsplit(url).hostname==urllib.parse.urlsplit(source['url']).hostname:
+                    try:
+                        page=request(url,headers={'User-Agent':'DailyDose/1.0'},timeout=20)
+                        text=text_only(page.decode('utf-8',errors='replace'))[:12000]
+                    except Exception:pass
+                if len(text)<160:continue
+                out.append(dict(id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=source['publisher'],url=url,published_at=date.isoformat(),retrieved_at=now.isoformat(),title=title,text=text[:6500],primary=source.get('primary',False),kind=source.get('kind','world'),author=text_only(author),license=source.get('license',''),license_url=source.get('license_url',''),score=source.get('reliability',1)+max(0,1-(now-date).total_seconds()/604800)))
+            return out
+        except Exception as exc:
+            print('Feed unavailable: '+source['publisher']+' ('+type(exc).__name__+')',file=sys.stderr);return []
+    found=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        for rows in pool.map(one,config['sources']):found.extend(rows)
+    seen=set();unique=[]
+    # Round-robin publishers so a large feed cannot dominate the model input.
+    groups={}
+    for row in sorted(found,key=lambda r:r['score'],reverse=True):
+        key=re.sub(r'\W+','',row['title'].casefold())
+        if row['url'] in seen or key in seen:continue
+        seen.update((row['url'],key));groups.setdefault(row['publisher'],[]).append(row)
+    while any(groups.values()):
+        for rows in groups.values():
+            if rows:unique.append(rows.pop(0))
+    return unique
+
+def attach_photos(edition,evidence,request,limit=12):
+    """Use explicit topic queries from supported articles; verify license and HTTP reachability."""
+    sources={s['id']:s for s in evidence};cache={};calls=0
+    library=json.loads((Path(__file__).parent/'context-photo-library.json').read_text())
+    manifest=json.loads((Path(__file__).parent/'article-photos.json').read_text())
+    for section in edition['sections']:
+        if section['name']=='English Vocabulary':continue
+        for article in section['items']:
+            known=next((manifest[sources[r]['url']] for r in article['source_ids'] if sources[r]['url'] in manifest),None)
+            if known:article['image']=known;continue
+            query=article.get('photo_query','').strip()
+            subject=(article['headline']+' '+query).casefold()
+            fallback=next((x['photo'] for x in library if any(word in subject for word in x['keywords'])),None)
+            if fallback:article['image']=fallback;continue
+            if not query or len(query)>90 or calls>=limit:continue
+            if query not in cache:
+                calls+=1;cache[query]=None
+                params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=3,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
+                try:
+                    data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
+                    if isinstance(data,bytes):data=json.loads(data)
+                    for p in data.get('query',{}).get('pages',{}).values():
+                        info=p.get('imageinfo',[{}])[0];m=info.get('extmetadata',{})
+                        lic=m.get('LicenseShortName',{}).get('value','');url=info.get('thumburl',info.get('url',''));credit=text_only(m.get('Artist',{}).get('value',''))
+                        if info.get('mime') not in ('image/jpeg','image/png','image/webp'):continue
+                        if any(word in p['title'].lower() for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage')):continue
+                        license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
+                        if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or not safe_url(url,('wikimedia.org',)):continue
+                        request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
+                        cache[query]=dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. Not a photograph of the reported event or company.',credit=credit[:250],source_url=info['descriptionurl'],license=lic,license_url=license_url)
+                        break
+                except Exception:pass
+            if cache[query]:article['image']=cache[query]
+    return edition

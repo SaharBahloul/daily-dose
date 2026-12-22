@@ -34,3 +34,5 @@ article h3{font-size:clamp(27px,4.5vw,36px);line-height:1.2}
 .vocabulary-entry blockquote{margin:16px 0 0;padding-left:15px;border-left:3px solid var(--line);font-size:16px;color:var(--muted)}
 article>.eyebrow{font-size:11px;letter-spacing:.7px;font-weight:500}
 @media(max-width:600px){#feed .section-title h2{font-size:39px}#feed article.story-entry h3{font-size:27px}#feed article.vocabulary-entry h3{font-size:25px}}
+
+.source-attribution,.vocab-tip{font-size:12px;line-height:1.6;color:var(--muted);margin:12px 0}.tools select{font-size:12px;max-width:100%}
