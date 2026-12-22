@@ -1,0 +1,1039 @@
+{
+  "edition": {
+    "edition_date": "2026-12-23",
+    "sections": [
+      {
+        "name": "World Today",
+        "items": [
+          {
+            "id": "world-china-chips",
+            "headline": "China warns of a response to US AI-chip restrictions",
+            "category": "Asia \u00b7 Technology & trade",
+            "summary": "China warned it could take countermeasures if the United States proceeds with new AI export controls passed by Congress. The dispute concerns access to advanced computing hardware, a bottleneck for Chinese AI developers even as domestic chipmaking improves. Passing legislation and implementing it are separate steps, so the warning should not be read as proof that every proposed restriction is already in force. This is a trade and technology-policy story with consequences for businesses on both sides, rather than a verdict on which country has won the AI race.",
+            "context": "",
+            "why_it_matters": "Follow the implementation details: access to computing equipment can shape where AI products are developed.",
+            "event_date": null,
+            "source_ids": [
+              "china"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "china",
+                "quote": "China warns of countermeasures if US proceeds with AI export controls passed by Congress"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/A_semiconductor_wafer_being_removed_from_processing_equipment.jpg/1280px-A_semiconductor_wafer_being_removed_from_processing_equipment.jpg",
+              "alt": "Semiconductor manufacturing equipment. Context photo; not the export-control announcement.",
+              "caption": "Semiconductor manufacturing equipment. Context photo; not the export-control announcement.",
+              "credit": "YouTube \u2014 Purdue Engineering",
+              "source_url": "https://commons.wikimedia.org/wiki/File:A_semiconductor_wafer_being_removed_from_processing_equipment.jpg",
+              "license": "CC BY 4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0"
+            }
+          },
+          {
+            "id": "world-gaza-appeal",
+            "headline": "UN seeks funding for Gaza and West Bank relief",
+            "category": "Middle East \u00b7 Humanitarian response",
+            "summary": "The United Nations and aid partners launched a $4.6 billion appeal for their 2027 humanitarian response in the occupied Palestinian territory. The plan aims to help 3 million vulnerable people in Gaza and the West Bank, including East Jerusalem, through life-saving assistance and protection services. An appeal describes the resources agencies say they need; it does not mean donors have already supplied that money or that assistance has reached everyone. Understanding that distinction makes funding announcements easier to read: a published target is the start of a response plan, not evidence that the humanitarian emergency is resolved.",
+            "context": "",
+            "why_it_matters": "The scale of the request shows the continuing needs that relief organizations are planning to address.",
+            "event_date": null,
+            "source_ids": [
+              "gaza"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "gaza",
+                "quote": "The UN and aid partners today launched the 2027 Humanitarian Needs and Response Plan for the Occupied Palestinian Territory,"
+              }
+            ],
+            "image": {
+              "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Gaza_skyline.jpg",
+              "alt": "An earlier view of Gaza. Context photo; not a current view of conditions.",
+              "caption": "An earlier view of Gaza. Context photo; not a current view of conditions.",
+              "credit": "Giorgio Montersino",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Gaza_skyline.jpg",
+              "license": "CC BY-SA 2.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+            }
+          },
+          {
+            "id": "world-sudan-regional",
+            "headline": "Sudan\u2019s war raises wider regional concerns",
+            "category": "Africa \u00b7 Conflict & diplomacy",
+            "summary": "A UN Security Council briefing highlighted the risk that Sudan\u2019s conflict could spread further across the region, according to the Africa Center\u2019s media review. UN official Martin Kimani described fighting across Sudan and singled out Blue Nile as a major concern. The regional warning matters because an expanding conflict can involve neighbouring countries and complicate humanitarian access. This is a warning about escalation, not confirmation that every neighbouring state has entered the war. The briefing puts diplomacy and civilian protection alongside battlefield developments, reminding readers that the consequences extend beyond control of individual towns.",
+            "context": "",
+            "why_it_matters": "The immediate reporting concerns Sudan; South Sudan is a separate country and should not be confused with it.",
+            "event_date": null,
+            "source_ids": [
+              "sudan"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "sudan",
+                "quote": "UN Security Council Concerned About Spreading Conflict in Sudan"
+              }
+            ]
+          },
+          {
+            "id": "world-germany-arson",
+            "headline": "Germany investigates a plot against a drone supplier",
+            "category": "Europe \u00b7 Industrial security",
+            "summary": "German authorities said they thwarted a possible arson attack on an engineering company that makes components for drones used in Ukraine. Officials reported arrests but did not identify the company, located in the Breisgau-Hochschwarzwald district. Investigators are considering foreign involvement; that does not establish who directed the alleged plot. The case illustrates how a war can affect industrial security beyond the battlefield. Manufacturers supplying useful components may face risks even when their factories are in another country, making protection of people, facilities and supply chains an operational concern.",
+            "context": "",
+            "why_it_matters": "Responsibility for the alleged plot remains under investigation.",
+            "event_date": null,
+            "source_ids": [
+              "germany"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "germany",
+                "quote": "Authorities thwarted a potential arson attack on a company in Germany that manufactures components for drones used in Ukraine,"
+              }
+            ]
+          },
+          {
+            "id": "world-brazil-cameras",
+            "headline": "Brazilian prosecutors bring body-camera charges",
+            "category": "Latin America \u00b7 Justice & accountability",
+            "summary": "Brazilian prosecutors accused four elite police officers of obstructing or removing their body cameras during a deadly Rio de Janeiro operation, Reuters reported. The allegations concern missing recordings of critical moments in a raid in October 2025 that killed 122 people, including police officers. The latest development is the prosecution, not a new raid. Cameras are relevant because recordings can help establish what happened during an operation; obstructed footage makes that reconstruction harder. These are allegations about camera-use rules, and the report should not be read as a conviction or a finding that each accused officer caused the deaths.",
+            "context": "",
+            "why_it_matters": "The proceedings connect policing technology with accountability and the availability of evidence.",
+            "event_date": null,
+            "source_ids": [
+              "brazil"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "brazil",
+                "quote": "Four elite police officers deliberately obstructed or removed their body cameras during a deadly Rio de Janeiro operation last year,"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Panorama_do_Rio_de_Janeiro_a_partir_do_Parque_das_Ru%C3%ADnas_2024_11_24.jpg/1280px-Panorama_do_Rio_de_Janeiro_a_partir_do_Parque_das_Ru%C3%ADnas_2024_11_24.jpg",
+              "alt": "Rio de Janeiro photographed in 2024. Context photo; not the reported police operation.",
+              "caption": "Rio de Janeiro photographed in 2024. Context photo; not the reported police operation.",
+              "credit": "Tet",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Panorama_do_Rio_de_Janeiro_a_partir_do_Parque_das_Ru%C3%ADnas_2024_11_24.jpg",
+              "license": "CC BY 4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Startup Radar",
+        "items": [
+          {
+            "id": "startup-desert-ant",
+            "headline": "Desert Ant Labs: smaller AI that stays on your device",
+            "category": "Netherlands \u00b7 AI \u00b7 \u20ac21 million seed",
+            "summary": "Desert Ant Labs announced a \u20ac21 million seed round co-led by Plural and Relentless. Its approach is to build small, specialized models for tasks such as transcription and information redaction, running on phones and laptops rather than sending every request to a remote server. The company combines models with its Ant Kernels execution software and an SDK that developers can integrate into applications. Keeping routine processing local can reduce network dependence and recurring cloud requests. The engineering challenge is making the same feature work reliably across devices with different chips, memory and battery constraints.",
+            "context": "",
+            "why_it_matters": "The funding is confirmed in the company announcement; its speed and efficiency claims still need independent testing.",
+            "event_date": null,
+            "source_ids": [
+              "desert"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "desert",
+                "quote": "we\u2019ve raised a \u20ac21 million seed round, co-led by Plural and Relentless,"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Black_smartphone_in_hand_%28Unsplash%29.jpg/1280px-Black_smartphone_in_hand_%28Unsplash%29.jpg",
+              "alt": "A smartphone in use. Context photo; not a Desert Ant product demonstration.",
+              "caption": "A smartphone in use. Context photo; not a Desert Ant product demonstration.",
+              "credit": "Dennis Cort\u00e9s cortes",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Black_smartphone_in_hand_(Unsplash).jpg",
+              "license": "CC0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+            }
+          },
+          {
+            "id": "startup-earendil",
+            "headline": "Earendil funds open infrastructure for AI agents",
+            "category": "Austria \u00b7 Developer tools \u00b7 $25 million seed",
+            "summary": "Earendil raised $25 million in seed financing led by USV, Accel and Balderton, according to the law firm that represented it in the transaction. The announcement accompanied the public alpha of Pi Roam, an open-source system for building, running and sharing agentic applications on hardware controlled by users. An agentic application can take a sequence of actions rather than only return a written answer. Open infrastructure gives developers more ability to inspect and adapt the software, but a public alpha is an early release: it is not evidence that every workflow is reliable or ready for sensitive production use.",
+            "context": "",
+            "why_it_matters": "Access controls, testing and monitoring remain necessary even when the code is open.",
+            "event_date": null,
+            "source_ids": [
+              "earendil"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "earendil",
+                "quote": "Gunderson Dettmer represented Earendil in its $25 million seed financing."
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Programmer_writing_code_with_Unit_Tests.jpg/1280px-Programmer_writing_code_with_Unit_Tests.jpg",
+              "alt": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "caption": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "credit": "Joonspoon",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Programmer_writing_code_with_Unit_Tests.jpg",
+              "license": "CC BY-SA 4.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+            }
+          },
+          {
+            "id": "startup-case45",
+            "headline": "Case45 uses tumour samples to inform cancer prediction",
+            "category": "United Kingdom \u00b7 Health AI \u00b7 $7.4 million seed",
+            "summary": "Case45 announced a $7.4 million seed round led by Modi Ventures, within more than $8 million of total funding that also includes non-dilutive awards. The London and Houston company analyzes routine tumour tissue samples to identify biological signals associated with cancer progression and treatment response. Its proposed advantage is a model that can generalize across settings without being retrained for each new case type. This is about interpreting information already present in tissue, not creating a new cancer drug. The announcement describes company-reported validation work; funding and published evaluations must not be confused with universal clinical suitability or regulatory approval.",
+            "context": "",
+            "why_it_matters": "Clinical evidence and appropriate medical oversight matter as much as the financing.",
+            "event_date": null,
+            "source_ids": [
+              "case45"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "case45",
+                "quote": "Case45, an AI company pioneering zero-shot models for precision oncology, today announced more than $8 million in funding."
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Compound_Microscope1.jpg/1280px-Compound_Microscope1.jpg",
+              "alt": "A laboratory microscope. Context photo; not Case45 equipment or a patient sample.",
+              "caption": "A laboratory microscope. Context photo; not Case45 equipment or a patient sample.",
+              "credit": "DHINESH R",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Compound_Microscope1.jpg",
+              "license": "CC BY 4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0"
+            }
+          },
+          {
+            "id": "startup-dalpha",
+            "headline": "Dalpha wants to simulate how people react to decisions",
+            "category": "South Korea \u00b7 AI \u00b7 KRW 47 billion Series A",
+            "summary": "Dalpha said it closed a KRW 47 billion Series A round to develop what it calls social world models. These systems aim to predict human behaviour, for example how customers might respond to a product launch, pricing change or marketing decision. The proposed business value is testing a decision in simulation before spending money on a real-world rollout. Reported investors include K2 Investment, Legend Capital and Krafton, while proceeds support research staff and training infrastructure. The hard question is whether a simulation predicts behaviour outside the data it learned from, particularly when preferences or economic conditions change.",
+            "context": "",
+            "why_it_matters": "Treat predicted reactions as hypotheses to test, not certain descriptions of what customers will do.",
+            "event_date": null,
+            "source_ids": [
+              "dalpha"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "dalpha",
+                "quote": "Dalpha said on Dec. 21 that it had closed a 47 billion won Series A round."
+              }
+            ]
+          },
+          {
+            "id": "startup-sablefell",
+            "headline": "Sablefell targets enterprise AI security",
+            "category": "United Kingdom \u00b7 Cybersecurity \u00b7 $7 million pre-seed",
+            "summary": "London-based Sablefell secured $7 million in pre-seed financing, according to TechStartups\u2019 reporting. Named investors include Balderton Capital, Revent, Seedcamp and Entrepreneurs First. The company is developing specialized AI cybersecurity technology for enterprise needs, where model reliability, confidentiality and deployment constraints can matter as much as generating a useful answer. The announcement points to investment in a problem rather than proof of a finished solution: a funding round does not establish that a security product can stop every attack. Independently verified performance details were not available in the evidence reviewed for this edition.",
+            "context": "",
+            "why_it_matters": "This item relies on secondary reporting; customers should assess product evidence separately from investor backing.",
+            "event_date": null,
+            "source_ids": [
+              "sablefell"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "sablefell",
+                "quote": "London-based artificial intelligence and cybersecurity startup Sablefell has secured $7 million in pre-seed financing"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Rack_of_Cisco_Hyperflex_HXAF_240c_M5_nodes.jpg/1280px-Rack_of_Cisco_Hyperflex_HXAF_240c_M5_nodes.jpg",
+              "alt": "Computer-server equipment. Context photo; not a Sablefell installation.",
+              "caption": "Computer-server equipment. Context photo; not a Sablefell installation.",
+              "credit": "Btrs",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Rack_of_Cisco_Hyperflex_HXAF_240c_M5_nodes.jpg",
+              "license": "CC BY-SA 4.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Emerging Trends",
+        "items": [
+          {
+            "id": "trend-local-ai",
+            "headline": "AI is moving closer to the user",
+            "category": "Technology trend \u00b7 Analysis",
+            "summary": "On-device AI shifts suitable tasks from remote servers onto hardware people already use. Speedinvest\u2019s investment analysis highlights audio, text and vision features where a cloud request on every use can create recurring costs. A specialized local model may avoid that network round trip, while hardware-aware software helps it fit the device. This is a design trade-off rather than a universal replacement for the cloud: device capabilities differ, and accuracy, memory use and battery performance still require measurement. The source is an investor\u2019s perspective, not an independent benchmark.",
+            "context": "",
+            "why_it_matters": "A useful business question is which tasks can run locally without sacrificing the product\u2019s quality.",
+            "event_date": null,
+            "source_ids": [
+              "edge"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "edge",
+                "quote": "The Amsterdam-based AI lab is one of the first to build small, hyper-specialized, high-performing models that run locally,"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Black_smartphone_in_hand_%28Unsplash%29.jpg/1280px-Black_smartphone_in_hand_%28Unsplash%29.jpg",
+              "alt": "A smartphone in use. Context photo; not a Desert Ant product demonstration.",
+              "caption": "A smartphone in use. Context photo; not a Desert Ant product demonstration.",
+              "credit": "Dennis Cort\u00e9s cortes",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Black_smartphone_in_hand_(Unsplash).jpg",
+              "license": "CC0",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+            }
+          },
+          {
+            "id": "trend-agent-controls",
+            "headline": "AI agents make permission design a product feature",
+            "category": "Technology trend \u00b7 Evergreen context",
+            "summary": "AI agents can use tools and perform sequences of actions, so their risks extend beyond an incorrect sentence. IBM\u2019s technical guidance recommends human oversight and approval before highly consequential actions. A practical example is a system allowed to prepare a message while requiring approval before sending it. This separates assistance from authority. The emerging commercial opportunity is therefore not only more automation, but better controls, interruption mechanisms and accountability around it. This is technical context, not a claim that every company has already deployed dependable autonomous agents.",
+            "context": "",
+            "why_it_matters": "Evaluate what a system is allowed to do, not only how convincing its answers sound.",
+            "event_date": null,
+            "source_ids": [
+              "agents"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "agents",
+                "quote": "it is best practice to require human approval before an AI agent takes highly impactful actions."
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Programmer_writing_code_with_Unit_Tests.jpg/1280px-Programmer_writing_code_with_Unit_Tests.jpg",
+              "alt": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "caption": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "credit": "Joonspoon",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Programmer_writing_code_with_Unit_Tests.jpg",
+              "license": "CC BY-SA 4.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+            }
+          },
+          {
+            "id": "trend-precision-oncology",
+            "headline": "Medical AI needs evidence across changing clinical settings",
+            "category": "Health technology \u00b7 Analysis",
+            "summary": "Case45\u2019s announcement illustrates interest in using routine pathology material to predict how a cancer may progress or respond to treatment. A tissue sample contains information about cells and their surrounding environment; a model tries to identify patterns that could help clinical interpretation. The broader question is whether such patterns remain useful across patients and treatment settings. Company-reported evaluations are a starting point for understanding the approach, while real clinical adoption depends on appropriate evidence and oversight. The investment is a commercial signal, not proof that medical uncertainty has disappeared.",
+            "context": "",
+            "why_it_matters": "In health technology, separate an interesting model, a validation study and suitability for an individual patient.",
+            "event_date": null,
+            "source_ids": [
+              "case45"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "case45",
+                "quote": "Case45, an AI company pioneering zero-shot models for precision oncology, today announced more than $8 million in funding."
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Compound_Microscope1.jpg/1280px-Compound_Microscope1.jpg",
+              "alt": "A laboratory microscope. Context photo; not Case45 equipment or a patient sample.",
+              "caption": "A laboratory microscope. Context photo; not Case45 equipment or a patient sample.",
+              "credit": "DHINESH R",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Compound_Microscope1.jpg",
+              "license": "CC BY 4.0",
+              "license_url": "https://creativecommons.org/licenses/by/4.0"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Career Intelligence",
+        "items": [
+          {
+            "id": "career-data-science",
+            "headline": "Data science: learn to test decisions, not only fit models",
+            "category": "Career insight \u00b7 US projection",
+            "summary": "The US Bureau of Labor Statistics projects data-scientist employment to grow 35 percent from 2025 to 2035. This is an occupational forecast for the United States, not a list of current vacancies or a guarantee of work elsewhere. Data scientists turn data into findings and models, which also requires explaining limitations to people making decisions. A practical learning path is to combine statistics and programming with a small project that asks a clear question, checks data quality and reports uncertainty. A polished model score alone is not the same as a useful business result.",
+            "context": "",
+            "why_it_matters": "Learning suggestion: publish a short analysis that explains both a finding and what the data cannot establish.",
+            "event_date": null,
+            "source_ids": [
+              "career-data"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "career-data",
+                "quote": "Employment of data scientists is projected to grow 35 percent from 2025 to 2035,"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Programmer_writing_code_with_Unit_Tests.jpg/1280px-Programmer_writing_code_with_Unit_Tests.jpg",
+              "alt": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "caption": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "credit": "Joonspoon",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Programmer_writing_code_with_Unit_Tests.jpg",
+              "license": "CC BY-SA 4.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+            }
+          },
+          {
+            "id": "career-security",
+            "headline": "Security analysts connect technical controls with clear communication",
+            "category": "Career insight \u00b7 US projection",
+            "summary": "The US Bureau of Labor Statistics projects information-security-analyst employment to rise 21 percent from 2025 to 2035. Its outlook links demand to protecting systems as technologies such as AI and e-commerce expand. A sensible starting point is networking, operating-system fundamentals and safe practice in an environment you control, followed by documenting how a defensive control reduces a specific risk. Communication matters because teams need to understand an incident and decide what to change. These are educational steps and an occupational outlook, not confirmation that a particular employer is recruiting today.",
+            "context": "",
+            "why_it_matters": "Build a defensive portfolio and explain the purpose and limits of each control.",
+            "event_date": null,
+            "source_ids": [
+              "career-security"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "career-security",
+                "quote": "Employment of information security analysts is projected to grow 21 percent from 2025 to 2035,"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Rack_of_Cisco_Hyperflex_HXAF_240c_M5_nodes.jpg/1280px-Rack_of_Cisco_Hyperflex_HXAF_240c_M5_nodes.jpg",
+              "alt": "Computer-server equipment. Context photo; not a Sablefell installation.",
+              "caption": "Computer-server equipment. Context photo; not a Sablefell installation.",
+              "credit": "Btrs",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Rack_of_Cisco_Hyperflex_HXAF_240c_M5_nodes.jpg",
+              "license": "CC BY-SA 4.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+            }
+          },
+          {
+            "id": "career-combined-skills",
+            "headline": "Technical literacy works best with analytical thinking",
+            "category": "Career insight \u00b7 Employer survey",
+            "summary": "The World Economic Forum\u2019s Future of Jobs report combines employer expectations about changes through the end of the decade. It identifies AI, data and cybersecurity among growing skill areas while also emphasizing analytical thinking, resilience and collaboration. The practical implication is to build combinations: an analyst who can question a dataset, explain a conclusion and work with colleagues has a broader contribution than someone who knows a tool name alone. Because this is a survey-based outlook, local labour conditions and actual job requirements still matter. It does not promise a specific role, salary or hiring outcome.",
+            "context": "",
+            "why_it_matters": "Learning suggestion: pair a technical exercise with a short explanation for a non-specialist audience.",
+            "event_date": null,
+            "source_ids": [
+              "skills"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "skills",
+                "quote": "AI and big data, networks and cybersecurity and technological literacy"
+              }
+            ],
+            "image": {
+              "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Programmer_writing_code_with_Unit_Tests.jpg/1280px-Programmer_writing_code_with_Unit_Tests.jpg",
+              "alt": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "caption": "A programmer working with code and tests. Context photo; not the featured company\u2019s team.",
+              "credit": "Joonspoon",
+              "source_url": "https://commons.wikimedia.org/wiki/File:Programmer_writing_code_with_Unit_Tests.jpg",
+              "license": "CC BY-SA 4.0",
+              "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Real Earnings",
+        "items": [
+          {
+            "id": "earnings-paychex",
+            "headline": "Paychex: sales grew faster than net profit",
+            "category": "Real earnings \u00b7 USD \u00b7 Fiscal Q2 2027",
+            "summary": "Paychex reported results for the quarter ended November 30, 2026. Revenue was $1,626.0 million versus $1,557.6 million in the equivalent prior-year quarter, a reported increase of 4%. GAAP net income was $401.1 million versus $395.4 million, up 1%. Operating margin fell to 35.3% from 36.7%. The lesson is that sales growth and profit growth are different: a smaller margin leaves less operating profit from each unit of revenue. These figures compare like-for-like quarterly periods, not a quarter against a full year. Adjusted measures in the release are non-GAAP and should not replace the reported figures.",
+            "context": "",
+            "why_it_matters": "Read revenue, profitability and the reporting period together; this is financial education, not a stock recommendation.",
+            "event_date": null,
+            "source_ids": [
+              "paychex"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "paychex",
+                "quote": "Paychex Reports Second Quarter Fiscal 2027 Results"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "English Vocabulary",
+        "items": [
+          {
+            "id": "vocab-revenue",
+            "headline": "Revenue",
+            "category": "Finance",
+            "summary": "Money a business earns from its activities before its costs are deducted.",
+            "context": "",
+            "why_it_matters": "Original learning example; the dictionary link gives further usage guidance.",
+            "event_date": null,
+            "source_ids": [
+              "word-revenue"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "word-revenue",
+                "quote": "revenue"
+              }
+            ],
+            "term": "Revenue",
+            "translation": "Chiffre d\u2019affaires",
+            "example": "Higher revenue does not always mean higher profit."
+          },
+          {
+            "id": "vocab-margin",
+            "headline": "Operating margin",
+            "category": "Finance",
+            "summary": "The share of revenue left as operating profit.",
+            "context": "",
+            "why_it_matters": "Original learning example; the dictionary link gives further usage guidance.",
+            "event_date": null,
+            "source_ids": [
+              "word-margin"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "word-margin",
+                "quote": "margin"
+              }
+            ],
+            "term": "Operating margin",
+            "translation": "Marge op\u00e9rationnelle",
+            "example": "A falling operating margin can offset sales growth."
+          },
+          {
+            "id": "vocab-inference",
+            "headline": "Inference",
+            "category": "Technology",
+            "summary": "Using a trained model to produce an output from new input.",
+            "context": "",
+            "why_it_matters": "Original learning example; the dictionary link gives further usage guidance.",
+            "event_date": null,
+            "source_ids": [
+              "word-inference"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "word-inference",
+                "quote": "inference"
+              }
+            ],
+            "term": "Inference",
+            "translation": "Inf\u00e9rence",
+            "example": "On-device inference can work without a cloud request."
+          },
+          {
+            "id": "vocab-seed-money",
+            "headline": "Seed funding",
+            "category": "Startups",
+            "summary": "Early investment used to develop a young business.",
+            "context": "",
+            "why_it_matters": "Original learning example; the dictionary link gives further usage guidance.",
+            "event_date": null,
+            "source_ids": [
+              "word-seed-money"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "word-seed-money",
+                "quote": "seed-money"
+              }
+            ],
+            "term": "Seed funding",
+            "translation": "Financement d\u2019amor\u00e7age",
+            "example": "The company will use its seed funding to build its product."
+          },
+          {
+            "id": "vocab-ceasefire",
+            "headline": "Ceasefire",
+            "category": "International affairs",
+            "summary": "An agreement or order to stop fighting, sometimes for a limited period.",
+            "context": "",
+            "why_it_matters": "Original learning example; the dictionary link gives further usage guidance.",
+            "event_date": null,
+            "source_ids": [
+              "word-ceasefire"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "word-ceasefire",
+                "quote": "ceasefire"
+              }
+            ],
+            "term": "Ceasefire",
+            "translation": "Cessez-le-feu",
+            "example": "A temporary ceasefire can create space for humanitarian work."
+          },
+          {
+            "id": "vocab-upskill",
+            "headline": "Upskill",
+            "category": "Careers",
+            "summary": "Learn additional skills to improve how you work.",
+            "context": "",
+            "why_it_matters": "Original learning example; the dictionary link gives further usage guidance.",
+            "event_date": null,
+            "source_ids": [
+              "word-upskill"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "word-upskill",
+                "quote": "upskill"
+              }
+            ],
+            "term": "Upskill",
+            "translation": "D\u00e9velopper ses comp\u00e9tences",
+            "example": "The team plans to upskill in data analysis."
+          }
+        ]
+      },
+      {
+        "name": "Two Facts of the Day",
+        "items": [
+          {
+            "id": "fact-large-magellanic-cloud-size",
+            "category": "Astronomy",
+            "headline": "The Large Magellanic Cloud Spans Ten Times the Width of a Full Moon",
+            "summary": "NASA describes the Large Magellanic Cloud as a satellite galaxy of the Milky Way. Its apparent area in the sky is twice as tall and 10 times wider than the area covered by a full moon. This is a comparison of how much sky it occupies as viewed from Earth, rather than a statement that the galaxy is physically only slightly larger than the Moon.",
+            "context": "",
+            "why_it_matters": "The NASA source accompanies an image of this neighbouring galaxy.",
+            "event_date": null,
+            "source_ids": [
+              "6d2aa140b855ce62a33a"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "6d2aa140b855ce62a33a",
+                "quote": "The LMC, a satellite galaxy of our Milky Way, is so large and near that it spans a sky area twice as tall and 10 times wider than a full moon covers."
+              }
+            ]
+          },
+          {
+            "id": "fact-curiosity-sol-power-winter",
+            "category": "Planetary Science",
+            "headline": "Winter shapes a Mars rover\u2019s working day",
+            "summary": "A Curiosity mission update says it is winter on Mars and that the team must consider available power when planning its work. The same update describes the rover continuing its climb up the Valle Grande feature in Gale crater. Exploration therefore involves planning around available energy as well as deciding which geological features to investigate.",
+            "context": "",
+            "why_it_matters": "This is an operational observation from the mission update, not a claim that the rover has stopped working.",
+            "event_date": null,
+            "source_ids": [
+              "96e5af4574c86620fd8e"
+            ],
+            "evidence_quotes": [
+              {
+                "source_id": "96e5af4574c86620fd8e",
+                "quote": "It is winter on Mars, so we must consider the amount of power available in our planning."
+              },
+              {
+                "source_id": "96e5af4574c86620fd8e",
+                "quote": "This week, we continued our climb up the \u201cValle Grande\u201d feature in our continued quest for discovery in Gale crater."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "china",
+        "publisher": "Associated Press",
+        "url": "https://apnews.com/article/29ab5417399aa13a38c2d23db64baa0e",
+        "published_at": "2026-12-22T12:00:00+00:00"
+      },
+      {
+        "id": "gaza",
+        "publisher": "United Nations",
+        "url": "https://www.un.org/sg/en/spokesperson?HighID=49",
+        "published_at": "2026-12-22T12:00:00+00:00"
+      },
+      {
+        "id": "sudan",
+        "publisher": "Africa Center media review",
+        "url": "https://africacenter.org/daily-media-review/africa-media-review-for-december-22-2026/",
+        "published_at": "2026-12-22T12:00:00+00:00"
+      },
+      {
+        "id": "germany",
+        "publisher": "Associated Press",
+        "url": "https://apnews.com/article/e81cdca79a157752ec4224092a7be670",
+        "published_at": "2026-12-22T12:00:00+00:00"
+      },
+      {
+        "id": "brazil",
+        "publisher": "Reuters via StreetInsider",
+        "url": "https://new.streetinsider.com/Reuters/Brazil%2Bprosecutors%2Bcharge%2Bfour%2Bpolice%2Bofficers%2Bover%2Bbody%2Bcamera%2Bviolations%2Bduring%2Bdeadly%2Braid/27506498.html",
+        "published_at": "2026-12-22T12:00:00+00:00"
+      },
+      {
+        "id": "desert",
+        "publisher": "Desert Ant Labs \u2014 company announcement",
+        "url": "https://desertant.com/blog/21m-seed-round/",
+        "published_at": "2026-12-21T12:00:00+00:00"
+      },
+      {
+        "id": "earendil",
+        "publisher": "Gunderson Dettmer \u2014 transaction announcement",
+        "url": "https://catalyze.gunder.com/en/news-insights/client-news/earendil-announces-dollar25-million-seed-round",
+        "published_at": "2026-12-21T12:00:00+00:00"
+      },
+      {
+        "id": "case45",
+        "publisher": "Case45 \u2014 company announcement",
+        "url": "https://www.case45.com/seed",
+        "published_at": "2026-12-17T12:00:00+00:00"
+      },
+      {
+        "id": "dalpha",
+        "publisher": "Seoul Economic Daily",
+        "url": "https://en.sedaily.com/business/2026/12/21/dalpha-raises-47-billion-won-to-build-social-world-model",
+        "published_at": "2026-12-21T12:00:00+00:00"
+      },
+      {
+        "id": "sablefell",
+        "publisher": "TechStartups \u2014 secondary reporting",
+        "url": "https://techstartups.com/2026/12/21/startup-funding-news-today-december-21-2026-silicon-innovation-catharos-sablefell-dalpha-sterling-more/",
+        "published_at": "2026-12-21T12:00:00+00:00"
+      },
+      {
+        "id": "edge",
+        "publisher": "Speedinvest \u2014 investor analysis",
+        "url": "https://speedinvest.org/knowledge/little-brains-in-every-pocket-our-investment-in-desert-ant-labs",
+        "published_at": "2026-12-21T12:00:00+00:00"
+      },
+      {
+        "id": "agents",
+        "publisher": "IBM \u2014 technical explainer",
+        "url": "https://www.ibm.com/think/topics/ai-agents?id=XF-ne",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "career-data",
+        "publisher": "US Bureau of Labor Statistics",
+        "url": "https://www.bls.gov/ooh/math/data-scientists.htm",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "career-security",
+        "publisher": "US Bureau of Labor Statistics",
+        "url": "https://www.bls.gov/ooh/computer-and-information-technology/information-security-analysts.htm",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "skills",
+        "publisher": "World Economic Forum \u2014 employer survey",
+        "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "paychex",
+        "publisher": "Paychex \u2014 official earnings release",
+        "url": "https://investor.paychex.com/sec-filings/all-sec-filings/content/0000723531-26-000011/payx-ex99_1.htm",
+        "published_at": "2026-12-22T12:00:00+00:00"
+      },
+      {
+        "id": "word-revenue",
+        "publisher": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/revenue",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "word-margin",
+        "publisher": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/margin",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "word-inference",
+        "publisher": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/inference",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "word-seed-money",
+        "publisher": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/seed-money",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "word-ceasefire",
+        "publisher": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/ceasefire",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "word-upskill",
+        "publisher": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/upskill",
+        "published_at": "2026-12-23T00:00:00+00:00"
+      },
+      {
+        "id": "6d2aa140b855ce62a33a",
+        "publisher": "NASA",
+        "url": "https://www.nasa.gov/image-article/space-out-in-the-large-magellanic-cloud/",
+        "published_at": "2026-12-22T15:57:10+00:00"
+      },
+      {
+        "id": "96e5af4574c86620fd8e",
+        "publisher": "NASA",
+        "url": "https://science.nasa.gov/blog/curiosity-blog-sols-5104-5110-imaging-sedimentological-features-at-valle-grande/",
+        "published_at": "2026-12-21T23:43:48+00:00"
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "china",
+      "publisher": "Associated Press",
+      "url": "https://apnews.com/article/29ab5417399aa13a38c2d23db64baa0e",
+      "published_at": "2026-12-22T12:00:00+00:00",
+      "title": "Associated Press source",
+      "text": "China warns of countermeasures if US proceeds with AI export controls passed by Congress China threatened countermeasures over US AI-chip export restrictions. A bill passed Congress; implementation is not assumed. Advanced chipmaking remains a constraint for Chinese AI development.",
+      "quote": "China warns of countermeasures if US proceeds with AI export controls passed by Congress",
+      "primary": false
+    },
+    {
+      "id": "gaza",
+      "publisher": "United Nations",
+      "url": "https://www.un.org/sg/en/spokesperson?HighID=49",
+      "published_at": "2026-12-22T12:00:00+00:00",
+      "title": "United Nations source",
+      "text": "The UN and aid partners today launched the 2027 Humanitarian Needs and Response Plan for the Occupied Palestinian Territory, An appeal seeks $4.6 billion to assist 3 million people in Gaza and the West Bank including East Jerusalem. This is requested funding, not money already received.",
+      "quote": "The UN and aid partners today launched the 2027 Humanitarian Needs and Response Plan for the Occupied Palestinian Territory,",
+      "primary": true
+    },
+    {
+      "id": "sudan",
+      "publisher": "Africa Center media review",
+      "url": "https://africacenter.org/daily-media-review/africa-media-review-for-december-22-2026/",
+      "published_at": "2026-12-22T12:00:00+00:00",
+      "title": "Africa Center media review source",
+      "text": "UN Security Council Concerned About Spreading Conflict in Sudan The review covers a Security Council briefing on Monday. UN official Martin Kimani warned that fighting spreads across Sudan and risks regionalization. Blue Nile fighting is a concern; humanitarian needs persist.",
+      "quote": "UN Security Council Concerned About Spreading Conflict in Sudan",
+      "primary": false
+    },
+    {
+      "id": "germany",
+      "publisher": "Associated Press",
+      "url": "https://apnews.com/article/e81cdca79a157752ec4224092a7be670",
+      "published_at": "2026-12-22T12:00:00+00:00",
+      "title": "Associated Press source",
+      "text": "Authorities thwarted a potential arson attack on a company in Germany that manufactures components for drones used in Ukraine, Officials reported two arrests. Authorities did not name the engineering company in Breisgau-Hochschwarzwald. Investigators are considering foreign involvement; responsibility remains under investigation.",
+      "quote": "Authorities thwarted a potential arson attack on a company in Germany that manufactures components for drones used in Ukraine,",
+      "primary": false
+    },
+    {
+      "id": "brazil",
+      "publisher": "Reuters via StreetInsider",
+      "url": "https://new.streetinsider.com/Reuters/Brazil%2Bprosecutors%2Bcharge%2Bfour%2Bpolice%2Bofficers%2Bover%2Bbody%2Bcamera%2Bviolations%2Bduring%2Bdeadly%2Braid/27506498.html",
+      "published_at": "2026-12-22T12:00:00+00:00",
+      "title": "Reuters via StreetInsider source",
+      "text": "Four elite police officers deliberately obstructed or removed their body cameras during a deadly Rio de Janeiro operation last year, Prosecutors allege camera interference prevented recording of critical moments in an October 2025 raid. Reuters reports 122 deaths including police. The charges concern camera rules and remain allegations, not convictions.",
+      "quote": "Four elite police officers deliberately obstructed or removed their body cameras during a deadly Rio de Janeiro operation last year,",
+      "primary": false
+    },
+    {
+      "id": "desert",
+      "publisher": "Desert Ant Labs \u2014 company announcement",
+      "url": "https://desertant.com/blog/21m-seed-round/",
+      "published_at": "2026-12-21T12:00:00+00:00",
+      "title": "Desert Ant Labs \u2014 company announcement source",
+      "text": "we\u2019ve raised a \u20ac21 million seed round, co-led by Plural and Relentless, Small specialized audio, vision and text models run on phones and laptops. Ant Kernels is its execution engine with an SDK. Funds support research, chip support and team growth. Company performance claims are not independently validated.",
+      "quote": "we\u2019ve raised a \u20ac21 million seed round, co-led by Plural and Relentless,",
+      "primary": true
+    },
+    {
+      "id": "earendil",
+      "publisher": "Gunderson Dettmer \u2014 transaction announcement",
+      "url": "https://catalyze.gunder.com/en/news-insights/client-news/earendil-announces-dollar25-million-seed-round",
+      "published_at": "2026-12-21T12:00:00+00:00",
+      "title": "Gunderson Dettmer \u2014 transaction announcement source",
+      "text": "Gunderson Dettmer represented Earendil in its $25 million seed financing. USV, Accel and Balderton led. Pi Roam launched as public alpha: open-source operating system for building, sharing and running agentic applications, including individual and multiplayer use, on end-user-controlled hardware.",
+      "quote": "Gunderson Dettmer represented Earendil in its $25 million seed financing.",
+      "primary": true
+    },
+    {
+      "id": "case45",
+      "publisher": "Case45 \u2014 company announcement",
+      "url": "https://www.case45.com/seed",
+      "published_at": "2026-12-17T12:00:00+00:00",
+      "title": "Case45 \u2014 company announcement source",
+      "text": "Case45, an AI company pioneering zero-shot models for precision oncology, today announced more than $8 million in funding. December 17, 2026 announcement includes a $7.4 million seed round led by Modi Ventures, plus non-dilutive awards. London and Houston. Analyzes routine tumour tissue samples to predict progression and treatment response. Clinical validation claims belong to the company; funding is not regulatory approval.",
+      "quote": "Case45, an AI company pioneering zero-shot models for precision oncology, today announced more than $8 million in funding.",
+      "primary": true
+    },
+    {
+      "id": "dalpha",
+      "publisher": "Seoul Economic Daily",
+      "url": "https://en.sedaily.com/business/2026/12/21/dalpha-raises-47-billion-won-to-build-social-world-model",
+      "published_at": "2026-12-21T12:00:00+00:00",
+      "title": "Seoul Economic Daily source",
+      "text": "Dalpha said on Dec. 21 that it had closed a 47 billion won Series A round. South Korean company develops social world models for predicting human behaviour, with applications to product launches, pricing and marketing. Proceeds fund research staff and training infrastructure. Investors include K2 Investment, Legend Capital and Krafton.",
+      "quote": "Dalpha said on Dec. 21 that it had closed a 47 billion won Series A round.",
+      "primary": false
+    },
+    {
+      "id": "sablefell",
+      "publisher": "TechStartups \u2014 secondary reporting",
+      "url": "https://techstartups.com/2026/12/21/startup-funding-news-today-december-21-2026-silicon-innovation-catharos-sablefell-dalpha-sterling-more/",
+      "published_at": "2026-12-21T12:00:00+00:00",
+      "title": "TechStartups \u2014 secondary reporting source",
+      "text": "London-based artificial intelligence and cybersecurity startup Sablefell has secured $7 million in pre-seed financing Reported investors include Balderton Capital, Revent, Seedcamp and Entrepreneurs First. Develops specialized AI cybersecurity technology. Reporting highlights reliability, data confidentiality and enterprise deployment needs; no independently verified performance metrics.",
+      "quote": "London-based artificial intelligence and cybersecurity startup Sablefell has secured $7 million in pre-seed financing",
+      "primary": false
+    },
+    {
+      "id": "edge",
+      "publisher": "Speedinvest \u2014 investor analysis",
+      "url": "https://speedinvest.org/knowledge/little-brains-in-every-pocket-our-investment-in-desert-ant-labs",
+      "published_at": "2026-12-21T12:00:00+00:00",
+      "title": "Speedinvest \u2014 investor analysis source",
+      "text": "The Amsterdam-based AI lab is one of the first to build small, hyper-specialized, high-performing models that run locally, Investor analysis explains recurring per-call cloud costs, device-local audio/text/vision models and engineering for diverse chips. It is an investor perspective, not neutral benchmarking.",
+      "quote": "The Amsterdam-based AI lab is one of the first to build small, hyper-specialized, high-performing models that run locally,",
+      "primary": false
+    },
+    {
+      "id": "agents",
+      "publisher": "IBM \u2014 technical explainer",
+      "url": "https://www.ibm.com/think/topics/ai-agents?id=XF-ne",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "IBM \u2014 technical explainer source",
+      "text": "it is best practice to require human approval before an AI agent takes highly impactful actions. Agents use tools to pursue goals. Oversight, interruption and permissions matter. Evergreen technical context rather than a new announcement.",
+      "quote": "it is best practice to require human approval before an AI agent takes highly impactful actions.",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "career-data",
+      "publisher": "US Bureau of Labor Statistics",
+      "url": "https://www.bls.gov/ooh/math/data-scientists.htm",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "US Bureau of Labor Statistics source",
+      "text": "Employment of data scientists is projected to grow 35 percent from 2025 to 2035, United States projection, not vacancies or a guarantee. Data scientists analyze data and build models; statistics, computing and communication are relevant.",
+      "quote": "Employment of data scientists is projected to grow 35 percent from 2025 to 2035,",
+      "primary": true,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "career-security",
+      "publisher": "US Bureau of Labor Statistics",
+      "url": "https://www.bls.gov/ooh/computer-and-information-technology/information-security-analysts.htm",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "US Bureau of Labor Statistics source",
+      "text": "Employment of information security analysts is projected to grow 21 percent from 2025 to 2035, US projection. Security analysts protect networks and systems. AI and e-commerce increase security needs. Forecast is not a job offer.",
+      "quote": "Employment of information security analysts is projected to grow 21 percent from 2025 to 2035,",
+      "primary": true,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "skills",
+      "publisher": "World Economic Forum \u2014 employer survey",
+      "url": "https://www.weforum.org/publications/the-future-of-jobs-report-2025",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "World Economic Forum \u2014 employer survey source",
+      "text": "AI and big data, networks and cybersecurity and technological literacy Future of Jobs 2025: employer expectations for 2025\u20132030. Analytical thinking, resilience, leadership and collaboration also matter. Survey-based outlook, not guaranteed vacancies.",
+      "quote": "AI and big data, networks and cybersecurity and technological literacy",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "paychex",
+      "publisher": "Paychex \u2014 official earnings release",
+      "url": "https://investor.paychex.com/sec-filings/all-sec-filings/content/0000723531-26-000011/payx-ex99_1.htm",
+      "published_at": "2026-12-22T12:00:00+00:00",
+      "title": "Paychex \u2014 official earnings release source",
+      "text": "Paychex Reports Second Quarter Fiscal 2027 Results Quarter ended November 30, 2026 versus November 30, 2025. All dollar values USD millions: revenue 1,626.0 versus 1,557.6, reported growth 4%; net income 401.1 versus 395.4, growth 1%; operating income 573.8 versus 571.9; operating margin 35.3% versus 36.7%. Diluted EPS $1.13 versus $1.10. Adjusted metrics are non-GAAP.",
+      "quote": "Paychex Reports Second Quarter Fiscal 2027 Results",
+      "primary": true
+    },
+    {
+      "id": "word-revenue",
+      "publisher": "Cambridge Dictionary",
+      "url": "https://dictionary.cambridge.org/dictionary/english/revenue",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "Cambridge Dictionary source",
+      "text": "revenue Evergreen dictionary reference. Daily Dose definitions and example sentences are original educational wording.",
+      "quote": "revenue",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "word-margin",
+      "publisher": "Cambridge Dictionary",
+      "url": "https://dictionary.cambridge.org/dictionary/english/margin",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "Cambridge Dictionary source",
+      "text": "margin Evergreen dictionary reference. Daily Dose definitions and example sentences are original educational wording.",
+      "quote": "margin",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "word-inference",
+      "publisher": "Cambridge Dictionary",
+      "url": "https://dictionary.cambridge.org/dictionary/english/inference",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "Cambridge Dictionary source",
+      "text": "inference Evergreen dictionary reference. Daily Dose definitions and example sentences are original educational wording.",
+      "quote": "inference",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "word-seed-money",
+      "publisher": "Cambridge Dictionary",
+      "url": "https://dictionary.cambridge.org/dictionary/english/seed-money",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "Cambridge Dictionary source",
+      "text": "seed-money Evergreen dictionary reference. Daily Dose definitions and example sentences are original educational wording.",
+      "quote": "seed-money",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "word-ceasefire",
+      "publisher": "Cambridge Dictionary",
+      "url": "https://dictionary.cambridge.org/dictionary/english/ceasefire",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "Cambridge Dictionary source",
+      "text": "ceasefire Evergreen dictionary reference. Daily Dose definitions and example sentences are original educational wording.",
+      "quote": "ceasefire",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "word-upskill",
+      "publisher": "Cambridge Dictionary",
+      "url": "https://dictionary.cambridge.org/dictionary/english/upskill",
+      "published_at": "2026-12-23T00:00:00+00:00",
+      "title": "Cambridge Dictionary source",
+      "text": "upskill Evergreen dictionary reference. Daily Dose definitions and example sentences are original educational wording.",
+      "quote": "upskill",
+      "primary": false,
+      "date_kind": "reference_checked",
+      "retrieved_at": "2026-12-23"
+    },
+    {
+      "id": "6d2aa140b855ce62a33a",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/image-article/space-out-in-the-large-magellanic-cloud/",
+      "published_at": "2026-12-22T15:57:10+00:00",
+      "title": "Space Out in the Large Magellanic Cloud",
+      "text": "The Large Magellanic Cloud (LMC) sparkles with stars in this image captured by NASA\u2019s Nancy Grace Roman Space Telescope and released December 2026. The LMC, a satellite galaxy of our Milky Way, is so large and near that it spans a sky area twice as tall and 10 times wider than a full moon covers. [\u2026]",
+      "primary": true,
+      "score": 0.9137710607264385
+    },
+    {
+      "id": "96e5af4574c86620fd8e",
+      "publisher": "NASA",
+      "url": "https://science.nasa.gov/blog/curiosity-blog-sols-5104-5110-imaging-sedimentological-features-at-valle-grande/",
+      "published_at": "2026-12-21T23:43:48+00:00",
+      "title": "Curiosity Blog, Sols 5104-5110: Imaging Sedimentological Features at \u2018Valle Grande\u2019",
+      "text": "Written by Benjamin Tutolo, Professor, University of Calgary Earth planning date: Friday, Dec. 18, 2026 This week, we continued our climb up the \u201cValle Grande\u201d feature in our continued quest for discovery in Gale crater. It is winter on Mars, so we must consider the amount of power available in our planning. Nevertheless, our team [\u2026]",
+      "primary": true,
+      "score": 0.8992864377105655
+    }
+  ]
+}

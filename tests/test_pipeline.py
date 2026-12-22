@@ -12,6 +12,18 @@ class ValidationTests(unittest.TestCase):
   xml=('<rss><channel><item><title>Report</title><link>https://example.org/report</link><pubDate>Tue, 22 Dec 2026 06:00:00 GMT</pubDate><description>'+('Permitted evidence. '*12)+'</description></item></channel></rss>').encode()
   with patch('backend.pipeline.request',side_effect=[RuntimeError(),xml]):
    self.assertEqual(len(collect(config,datetime(2026,12,22,12,tzinfo=timezone.utc))),1)
+ def test_global_edition_is_complete_and_sourced(self):
+  import json
+  from pathlib import Path
+  r=json.loads((Path(__file__).resolve().parents[1]/'backend/global-edition-review.json').read_text())
+  edition=validate(r['edition'],r['evidence'],r['edition']['edition_date'])
+  self.assertEqual([len(s['items']) for s in edition['sections']],[5,5,3,3,1,6,2])
+  self.assertGreaterEqual(sum(bool(a.get('image')) for s in edition['sections'] for a in s['items']),10)
+  for s in edition['sections']:
+   for a in s['items']:
+    if a.get('image'):
+     self.assertTrue(a['image']['credit'])
+     self.assertTrue(a['image']['source_url'].startswith('https://'))
  def test_valid(self):
   e,s=self.fixture();self.assertEqual(len(validate(e,s,'2026-12-22',2)['sources']),1)
  def test_invented_source_rejected(self):
