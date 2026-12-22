@@ -24,3 +24,5 @@ The checked-in global-edition-review.json is a researched editorial edition, pub
 Photos are context photographs, not representations of the reported event, company team or product. Captions state that distinction and identify earlier views where relevant. License links and creator attribution accompany the photos, including disclosure of display cropping. Original files remain at their licensed sources; no media is copied into the repo. No paid services or additional AI calls are used for this publication.
 
 Important automation boundary: this publication expands the current reading content. The scheduled collector still only has the NASA and Federal Reserve starter feeds; it does not yet reproduce this broader editorial research autonomously. Expanding the licensed recurring source adapters is still needed before promising seven-category automatic editions.
+
+Reader navigation uses five owner-selected sections: World news, Startups, Trends & career choice, Vocabulary, and Two Facts of the Day. The database retains seven structured editorial categories; trends, career insights and the earnings example are grouped together in the reader.
