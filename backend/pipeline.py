@@ -61,6 +61,9 @@ def validate(edition, evidence, day, minimum=5):
             item.pop('image',None)
             refs=item.get('source_ids',[])
             if not refs or any(s not in sources for s in refs): raise ValueError('Unknown source')
+            reviewed_photos=json.loads((ROOT/'article-photos.json').read_text())
+            photo=next((reviewed_photos[sources[r]['url']] for r in refs if sources[r]['url'] in reviewed_photos),None)
+            if photo: item['image']=photo
             quotes=item.get('evidence_quotes',[])
             if not quotes or set(refs)!={q.get('source_id') for q in quotes}: raise ValueError('Evidence missing')
             for q in quotes:
