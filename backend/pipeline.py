@@ -6,9 +6,9 @@ from zoneinfo import ZoneInfo
 import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 SECTIONS = ['World Today','Startup Radar','Emerging Trends','Career Intelligence','Real Earnings','English Vocabulary','Two Facts of the Day']
-def request(url, data=None, headers=None, method=None):
+def request(url, data=None, headers=None, method=None, timeout=45):
     req=urllib.request.Request(url,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json',**(headers or {})},method=method)
-    with urllib.request.urlopen(req,timeout=45) as response:
+    with urllib.request.urlopen(req,timeout=timeout) as response:
         raw=response.read(2_000_001)
         if len(raw)>2_000_000: raise ValueError('Response too large')
         return json.loads(raw) if 'json' in response.headers.get('Content-Type','') else raw
@@ -101,7 +101,7 @@ def generate(evidence,day,config,previous):
         return json.loads(data['choices'][0]['message']['content']),data.get('usage',{})
     if provider=='gemini':
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
-        data=request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens']}},{'x-goog-api-key':key})
+        data=request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens']}},{'x-goog-api-key':key},timeout=180)
         return json.loads(data['candidates'][0]['content']['parts'][0]['text']),data.get('usageMetadata',{})
     raise ValueError('Unsupported provider; no fallback')
 
