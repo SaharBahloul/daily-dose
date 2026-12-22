@@ -15,3 +15,5 @@ header{padding-top:12px;height:80px}.logo{color:var(--foreground,#17213a);font-s
 .welcome-state h1{font-size:clamp(58px,11vw,88px);letter-spacing:-3px;margin:0 0 14px}.welcome-state .brand-tagline{font:bold clamp(20px,4vw,27px)/1.4 Georgia,serif;color:inherit;max-width:none}.welcome-state .edition-note{font-size:13px;color:var(--muted);margin-top:30px;line-height:1.6}.welcome-state button{margin-top:16px}
 
 .chapter-progress{grid-template-columns:repeat(5,1fr)}
+
+.daily-intro{padding:42px 0 32px}.daily-intro h1{font:bold clamp(58px,11vw,88px)/1.08 Georgia,serif;letter-spacing:-3px;margin:0 0 16px}.daily-intro>p{font:bold clamp(20px,4vw,27px)/1.4 Georgia,serif;margin:0}.refresh-details{display:flex;flex-direction:column;gap:6px;margin-top:27px;font-size:12px;color:var(--muted);line-height:1.6}.welcome-state{min-height:0;padding:16px 0 48px;justify-content:flex-start}.welcome-state .edition-note{margin-top:0}@media(max-width:600px){.daily-intro{padding-block:30px 26px}.refresh-details{font-size:11px;margin-top:22px}}
