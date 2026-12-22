@@ -138,6 +138,8 @@ def main():
         while evidence and len(json.dumps(evidence))+len(json.dumps(previous))+len((ROOT/'prompt.txt').read_text())+200>config['max_input_chars']: evidence.pop()
         if not evidence: raise ValueError('Evidence exceeds budget')
         edition,usage=generate(evidence,day,config,previous)
+        Path('artifacts').mkdir(exist_ok=True)
+        Path('artifacts/review.json').write_text(json.dumps({'edition':edition,'evidence':evidence},indent=2))
         validate(edition,evidence,day,config['minimum_articles'])
         db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
         Path('artifacts').mkdir(exist_ok=True)
