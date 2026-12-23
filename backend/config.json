@@ -289,7 +289,7 @@
   "thinking_level": "LOW",
   "request_timeout_seconds": 300,
   "include_on_this_day": true,
-  "require_photo_minimum": false,
+  "require_photo_minimum": true,
   "discovery": {
     "enabled": true,
     "max_queries": 5,

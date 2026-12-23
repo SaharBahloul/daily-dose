@@ -174,6 +174,14 @@ class AutomationTests(unittest.TestCase):
    result,_,usage=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k: {},gen,audit)
   self.assertEqual(calls,['generation','audit']);self.assertEqual(usage['calls'],2)
   self.assertGreaterEqual(usage['photos'],3)
+ def test_photo_outage_cannot_publish_a_photo_free_edition(self):
+  e,s=self.fixture();config=json.loads((ROOT/'backend/config.json').read_text());config['max_input_chars']=200000
+  def without_images(edition,*args,**kwargs):
+   for section in edition['sections']:
+    for article in section['items']:article.pop('image',None)
+  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos',side_effect=without_images):
+   with self.assertRaisesRegex(ValueError,'Insufficient licensed subject photographs'):
+    run_pipeline(config,e['edition_date'],datetime.now(ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},lambda *a:(copy.deepcopy(e),{}),lambda *a:(copy.deepcopy(e),{}))
  def test_numeric_substrings_are_not_evidence(self):
   e,s=self.fixture()
   e['sections'][0]['items'][0]['summary']='There were 73 participants.'
