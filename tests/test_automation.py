@@ -19,6 +19,13 @@ class AutomationTests(unittest.TestCase):
  def test_all_five_sections_required(self):
   e,s=self.fixture();e['sections'][1]['items']=[]
   with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_long_articles_cannot_crowd_out_both_fact_references(self):
+  evidence=[{'id':str(i),'kind':'world','text':'x'*11000} for i in range(2)]+[{'id':'fact'+str(i),'kind':'fact','text':'y'*1600} for i in range(2)]
+  limit=60000+len((ROOT/'backend/prompt.txt').read_text())+12000
+  chosen=budget(evidence,{},dict(max_input_chars=limit))
+  self.assertEqual(len([s for s in chosen if s['kind']=='fact']),2)
+  self.assertTrue(all(len(s['text'])<=3500 for s in chosen))
+  self.assertEqual(len(evidence[0]['text']),11000)
  def test_no_single_region_edition(self):
   e,s=self.fixture()
   for a in e['sections'][0]['items']:a['region']='Europe'

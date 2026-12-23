@@ -46,6 +46,8 @@ Structured generation uses short quotation indices. Local validation restricts s
 
 ## Coverage limits
 
+The model input reserves two distinct historical reference candidates and clips each retrieved article body to at most 3,500 characters before applying the total input budget. This improves reference variety and prevents long pages from crowding all other sources out; it does not mean every retrieved article is read in full.
+
 Public excerpt-only international feeds also include BBC World, Le Monde International and France 24 English. They are read as discovery/evidence inputs with attribution; full articles, publisher images and paywalled pages are not retrieved or republished. Excerpts may be insufficient to substantiate a comprehensive explanation; generation must omit unsupported detail.
 
 When Commons search is unavailable, photo lookup can use a directly matching Wikipedia subject page and then verify the exact file through Commons image metadata. A small subject/topic mapping supports relevant named subjects, places and equipment. This fallback does not assume Wikipedia's text license applies to its images: each photograph still needs its own accepted license, author, Commons source page and reachable image URL. Paintings, diagrams, logos and other non-photographic results are excluded. Historical and location photographs remain explicitly labelled as context.

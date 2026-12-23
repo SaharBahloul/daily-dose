@@ -11,7 +11,14 @@ def budget(evidence,previous,config):
     # Reserve room for instructions and the correction/audit prompt, not just feed text.
     remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(previous))-60000
     selected=[]
-    for row in evidence:
+    # Reserve distinct reference candidates for the two facts; a long article
+    # must not crowd the entire reference pool out of a finite model budget.
+    references=[r for r in evidence if r.get('kind')=='fact'][:2]
+    priority={r['id'] for r in references}
+    ordered=references+[r for r in evidence if r['id'] not in priority]
+    for original in ordered:
+        row=copy.deepcopy(original)
+        row['text']=row['text'][:3500]
         size=len(json.dumps(row))
         if size<=remaining:selected.append(row);remaining-=size
     if not selected:raise ValueError('No evidence within input budget')
@@ -38,13 +45,13 @@ def quality(edition,evidence,day,config,previous=None):
     counts=[len(s['items']) for s in edition['sections']]
     if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+str(counts))
     if counts[0]>7 or counts[1]>5:raise ValueError('Editorial quota exceeded')
-    sources={s['id']:s for s in evidence};regions=set();world_publishers=set();seen=set()
+    sources={s['id']:s for s in evidence};regions=set();world_publishers=set();seen={}
     for section in edition['sections']:
         for a in section['items']:
             if not isinstance(a.get('summary'),str) or len(a['summary'])<35:raise ValueError('Explanation too short')
             headline=re.sub(r'\W+','',a['headline'].casefold())
-            if headline in seen:raise ValueError('Duplicate headline')
-            seen.add(headline)
+            if headline in seen:raise ValueError('Duplicate headline '+repr(a['headline'])+' in '+a['id']+' and '+seen[headline]+'. Replace one with a distinct supported topic')
+            seen[headline]=a['id']
             if any(not safe_url(sources[r]['url']) for r in a['source_ids']):raise ValueError('Unsafe source URL')
             if section['name']=='World Today':
                 if a.get('region') not in ['Europe','Africa','Asia','Middle East','North America','Latin America','Global']:raise ValueError('Missing world region')
