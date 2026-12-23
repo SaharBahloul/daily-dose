@@ -71,7 +71,8 @@ def collect_sources(config,now,request):
                 if not pages:continue
                 page=pages[0];url=page.get('content_urls',{}).get('desktop',{}).get('page','')
                 if not safe_url(url,('wikipedia.org',)):continue
-                fact=str(entry['year'])+': '+entry['text']
+                historical_day=now.astimezone(ZoneInfo('Europe/Paris')).strftime('%B')+' '+str(now.astimezone(ZoneInfo('Europe/Paris')).day)+', '+str(entry['year'])
+                fact=historical_day+': '+entry['text']
                 found.append(dict(id=hashlib.sha256((calendar+fact).encode()).hexdigest()[:20],publisher='Wikipedia — On this day',url=url,published_at=now.isoformat(),retrieved_at=now.isoformat(),date_kind='reference_checked',historical_year=entry['year'],title=page.get('normalizedtitle',page.get('title','Historical reference')),text=fact+' '+page.get('extract','')[:2400],primary=False,kind='fact',author='Wikipedia contributors',license='CC BY-SA 4.0',license_url='https://creativecommons.org/licenses/by-sa/4.0/',score=.7))
         except Exception as exc:print('Historical fact reference unavailable: '+type(exc).__name__,file=sys.stderr)
     seen=set();unique=[]
@@ -116,7 +117,8 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None):
                 for page in data.get('query',{}).get('pages',{}).values():
                     photo=licensed_photo(page,summary.get('title',query),request)
                     if photo:cache[title]=photo;break
-            except Exception:pass
+            except Exception as exc:
+                if getattr(exc,'code',None)!=404:print('Subject photo unavailable: '+title[:80]+' ('+str(getattr(exc,'code',type(exc).__name__))+')',file=sys.stderr)
         if cache[title]:return cache[title]
     return None
 

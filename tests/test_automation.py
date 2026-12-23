@@ -28,6 +28,14 @@ class AutomationTests(unittest.TestCase):
   self.assertTrue(all(len(s['text'])<=3500 for s in chosen))
   self.assertEqual(len(evidence[0]['text']),original)
   self.assertTrue(all('quote_candidates' in s for s in chosen))
+ def test_historical_calendar_day_does_not_become_current_event_year(self):
+  from backend.retrieval import collect_sources
+  data={'selected':[{'year':2008,'text':'A historical event occurred.','pages':[{'title':'Historical event','extract':'An established historical reference.','content_urls':{'desktop':{'page':'https://en.wikipedia.org/wiki/Historical_event'}}}]}]}
+  now=datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris'))
+  rows=collect_sources({'sources':[],'include_on_this_day':True},now,lambda *a,**k:data)
+  self.assertIn('December 23, 2008',rows[0]['text'])
+  self.assertNotIn('2026',rows[0]['text'])
+  self.assertEqual(rows[0]['date_kind'],'reference_checked')
  def test_no_single_region_edition(self):
   e,s=self.fixture()
   for a in e['sections'][0]['items']:a['region']='Europe'
