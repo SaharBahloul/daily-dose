@@ -88,7 +88,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
         from backend import pipeline
         if pipeline._model_call_count and pipeline._model_call_count<config['max_calls']:
             print('One bounded correction for: '+str(first_error),flush=True)
-            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Every World Today item MUST cite a source with allowed_current_news=true. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed)
+            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed)
             reviewed,repair_usage=generate(evidence,day,config,previous,extra_prompt=repair)
         try:
             edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
@@ -132,7 +132,7 @@ def main():
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):
-        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and exact evidence quotes.\nDRAFT: '+json.dumps(edition)
+        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition)
         return generate(evidence,day,config,previous,extra_prompt=extra)
     try:
         edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit)
