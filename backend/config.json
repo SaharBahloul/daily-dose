@@ -168,6 +168,45 @@
       "education": 0.9,
       "max_items": 8,
       "excerpt_only": true
+    },
+    {
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "publisher": "BBC News \u2014 World",
+      "kind": "world",
+      "approved": true,
+      "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
+      "excerpt_only": true,
+      "max_items": 12,
+      "primary": false,
+      "reliability": 0.95,
+      "importance": 0.9,
+      "education": 0.85
+    },
+    {
+      "url": "https://www.lemonde.fr/en/international/rss_full.xml",
+      "publisher": "Le Monde \u2014 International",
+      "kind": "world",
+      "approved": true,
+      "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
+      "excerpt_only": true,
+      "max_items": 12,
+      "primary": false,
+      "reliability": 0.95,
+      "importance": 0.9,
+      "education": 0.85
+    },
+    {
+      "url": "https://www.france24.com/en/rss",
+      "publisher": "France 24 \u2014 English",
+      "kind": "world",
+      "approved": true,
+      "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
+      "excerpt_only": true,
+      "max_items": 12,
+      "primary": false,
+      "reliability": 0.95,
+      "importance": 0.9,
+      "education": 0.85
     }
   ],
   "auto_publish": true,

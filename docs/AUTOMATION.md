@@ -46,4 +46,6 @@ Structured generation uses short quotation indices. Local validation restricts s
 
 ## Coverage limits
 
+Public excerpt-only international feeds also include BBC World, Le Monde International and France 24 English. They are read as discovery/evidence inputs with attribution; full articles, publisher images and paywalled pages are not retrieved or republished. Excerpts may be insufficient to substantiate a comprehensive explanation; generation must omit unsupported detail.
+
 The model does not browse the whole internet. Only the configured retrieval code supplies evidence. Google Search/News, LinkedIn, X and arbitrary Substack newsletters are not integrated. A public newsletter can be added as a configured feed after checking availability and reuse terms; that does not grant access to other newsletters or private posts. Social posts can identify leads but do not by themselves establish a claim. This finite feed selection cannot guarantee comprehensive global news coverage. Daily facts currently draw partly on dated historical references and are not an exhaustive fact discovery service.
