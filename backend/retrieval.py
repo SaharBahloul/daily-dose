@@ -105,9 +105,17 @@ def licensed_photo(page,query,request,avoid=None):
     if info.get('mime') not in ('image/jpeg','image/png','image/webp'):return None
     media=(page.get('title','')+' '+m.get('Categories',{}).get('value','')+' '+m.get('ImageDescription',{}).get('value','')).lower().replace('_',' ').replace('-',' ')
     normalized_query=query.casefold().replace('_',' ').replace('-',' ')
+    # Search rank is not a relevance check: a TED interview was returned for
+    # an autonomous truck. Require a subject token in the actual filename,
+    # plus substantial support in the retrieved image metadata. Omit uncertain
+    # matches rather than attach a loosely related person's photograph.
+    stop={'photograph','photography','photo','context','image','picture','view','close','official','with','from','that','this','their','company'}
+    tokens={t for t in re.findall(r'[a-z]+',normalized_query) if len(t)>=4 and t not in stop}
+    filename=page.get('title','').casefold().replace('_',' ').replace('-',' ')
+    if not tokens or not any(t in filename for t in tokens) or sum(t in media for t in tokens)<max(1,(len(tokens)+1)//2):return None
     if 'sudan' in normalized_query and 'south sudan' not in normalized_query and 'south sudan' in media:return None
     if 'pioneer helmet' in normalized_query and 'pioneer' not in media:return None
-    if 'portrait' in media:
+    if 'portrait' in media or re.match(r'file:(?:hearing of|interview with|official photograph of)\s',filename):
         name=page.get('title','').removeprefix('File:').split(',',1)[0].replace('_',' ').casefold()
         tokens=[t for t in re.findall(r'[a-z]+',name) if len(t)>2 and t not in ('portrait','jpg','jpeg','png','official')]
         if len(tokens)<2 or not all(t in normalized_query for t in tokens[:2]):return None
@@ -115,7 +123,7 @@ def licensed_photo(page,query,request,avoid=None):
     license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
     if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or len(credit)>1000 or not safe_url(url,('wikimedia.org',)):return None
     if not safe_url(info.get('descriptionurl',''),('commons.wikimedia.org',)) or (license_url and not safe_url(license_url)):return None
-    photo=dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. Not a photograph of the reported event or company.',credit=credit,source_url=info['descriptionurl'],license=lic,license_url=license_url)
+    photo=dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. This image does not document the reported development.',credit=credit,source_url=info['descriptionurl'],license=lic,license_url=license_url)
     from backend.freshness import photo_id
     if photo_id(photo) in (avoid or set()):return None
     request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
@@ -169,18 +177,26 @@ def openverse_photo(query,request,avoid,subject=None):
     """Independent free image index; licenses are rechecked on Commons itself."""
     params=dict(q=query,source='wikimedia',page_size=8,mature='false')
     data=request('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=12)
-    titles=[]
+    titles=[];pageids=[]
     for image in data.get('results',[]):
         landing=image.get('foreign_landing_url','')
         if safe_url(landing,('commons.wikimedia.org',)) and '/wiki/File:' in landing:titles.append(urllib.parse.unquote(urllib.parse.urlsplit(landing).path.split('/wiki/',1)[1]))
-    if not titles:return None
-    params=dict(action='query',format='json',titles='|'.join(titles[:8]),prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
-    files=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
-    for page in files.get('query',{}).get('pages',{}).values():
-        try:
-            photo=licensed_photo(page,subject or query,request,avoid)
-            if photo:return photo
-        except Exception:continue
+        elif safe_url(landing,('commons.wikimedia.org',)):
+            parsed=urllib.parse.urlsplit(landing)
+            value=urllib.parse.parse_qs(parsed.query).get('curid',[''])[0] if parsed.path=='/w/index.php' else parsed.path.removeprefix('/wiki/Special:Redirect/page/') if parsed.path.startswith('/wiki/Special:Redirect/page/') else ''
+            if re.fullmatch(r'[1-9][0-9]{0,11}',value):pageids.append(value)
+    # Openverse commonly returns stable Commons curid links rather than File:
+    # URLs. Resolve their numeric IDs through the same bounded metadata API;
+    # license, filename relevance and destination checks still run below.
+    selectors=([{'titles':'|'.join(titles[:8])}] if titles else [])+([{'pageids':'|'.join(pageids[:8])}] if pageids else [])
+    for selector in selectors:
+        params=dict(action='query',format='json',**selector,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
+        files=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+        for page in files.get('query',{}).get('pages',{}).values():
+            try:
+                photo=licensed_photo(page,query,request,avoid)
+                if photo:return photo
+            except Exception:continue
     return None
 
 def attach_photos(edition,evidence,request,limit=24,used_images=None):
@@ -211,7 +227,7 @@ def attach_photos(edition,evidence,request,limit=24,used_images=None):
                 data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
                 if isinstance(data,bytes):data=json.loads(data)
                 for p in ([] if cache[cache_key] else data.get('query',{}).get('pages',{}).values()):
-                    photo=licensed_photo(p,subject,request,avoid)
+                    photo=licensed_photo(p,query,request,avoid)
                     if photo:cache[cache_key]=photo;break
             except Exception:pass
             reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)

@@ -70,6 +70,19 @@ class DeliveryTests(unittest.TestCase):
    page={'title':title,'imageinfo':[{'mime':'image/jpeg','extmetadata':{}}]}
    self.assertIsNone(licensed_photo(page,query,get))
   get.assert_not_called()
+ def test_search_rank_cannot_substitute_an_unrelated_ted_portrait_for_a_truck(self):
+  page={'title':'File:Elon Musk and Chris Anderson at TED 2017.jpg','imageinfo':[{'mime':'image/jpeg','extmetadata':{'ImageDescription':{'value':'An interview that mentions electric autonomous freight trucks.'}}}]}
+  get=Mock();self.assertIsNone(licensed_photo(page,'Electric autonomous freight truck',get));get.assert_not_called()
+ def test_a_politician_hearing_is_not_a_generic_photo_of_a_country_parliament(self):
+  page={'title':'File:Hearing of Janez Lenarcic (Slovenia).jpg','imageinfo':[{'mime':'image/jpeg','extmetadata':{'ImageDescription':{'value':'Slovenia European Parliament hearing'}}}]}
+  self.assertIsNone(licensed_photo(page,'Slovenia parliament',Mock()))
+ def test_openverse_commons_numeric_landing_pages_resolve_checked_photos(self):
+  from backend.retrieval import openverse_photo
+  index={'results':[{'foreign_landing_url':'https://commons.wikimedia.org/w/index.php?curid=61883272'}]}
+  page={'title':'File:Einride T-pod.jpg','imageinfo':[{'mime':'image/jpeg','url':'https://upload.wikimedia.org/wikipedia/commons/a/ab/Einride.jpg','descriptionurl':'https://commons.wikimedia.org/wiki/File:Einride_T-pod.jpg','extmetadata':{'Artist':{'value':'Photographer'},'LicenseShortName':{'value':'CC BY 4.0'},'LicenseUrl':{'value':'https://creativecommons.org/licenses/by/4.0/'}}}]}
+  get=Mock(side_effect=[index,{'query':{'pages':{'61883272':page}}},b''])
+  photo=openverse_photo('Einride',get,set())
+  self.assertEqual(photo['credit'],'Photographer');self.assertIn('pageids=61883272',get.call_args_list[1].args[0])
  def test_photo_review_is_bound_to_exact_validated_text(self):
   from backend.media_review import apply_review,body_digest
   edition=self.fixture()['payload'];edition['edition_date']='2026-12-23'

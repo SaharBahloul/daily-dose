@@ -1,43 +1,43 @@
 {
   "edition_date": "2026-12-23",
-  "body_digest": "8664c0f24e3fcb091070083446cfa30f40ccdf92329a662e5fbe4c32a11d73ff",
-  "preview_run": "51363811780",
+  "body_digest": "a6a75a66aa645e39b81f1522396b4617951e48162090127a2e36cf18431c866b",
+  "preview_run": "51428813588",
   "photos": {
-    "iran-repression-crackdown": {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/EvinHouseofDetention_%28cropped%29.jpg/1280px-EvinHouseofDetention_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "alt": "Evin Prison in Tehran; context for the report on repression, not a photograph of the reported crackdown.",
-      "caption": "Evin Prison in Tehran; context for the report on repression, not a photograph of the reported crackdown.",
-      "credit": "Ehsan Iran",
-      "source_url": "https://commons.wikimedia.org/wiki/File:EvinHouseofDetention_(cropped).jpg",
-      "license": "CC BY-SA 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+    "uk-un-security-council-veto": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Barack_Obama_chairs_a_United_Nations_Security_Council_meeting.jpg/1280px-Barack_Obama_chairs_a_United_Nations_Security_Council_meeting.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "The UN Security Council chamber during a 2009 meeting chaired by Barack Obama. Historical context; this is not the December 2026 vote.",
+      "caption": "The UN Security Council chamber during a 2009 meeting chaired by Barack Obama. Historical context; this is not the December 2026 vote.",
+      "credit": "White House (Pete Souza) / Maison Blanche (Pete Souza)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Barack_Obama_chairs_a_United_Nations_Security_Council_meeting.jpg",
+      "license": "Public domain",
+      "license_url": ""
     },
-    "qilimanjaro-quantum-tech-equity": {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/IBM_Quantum_Computer_Demo_at_ITUWTSA_2024%2C_Delhi_2.jpg/1280px-IBM_Quantum_Computer_Demo_at_ITUWTSA_2024%2C_Delhi_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "alt": "An IBM quantum-computer demonstration in Delhi in 2024; illustrates quantum hardware, not Qilimanjaro equipment.",
-      "caption": "An IBM quantum-computer demonstration in Delhi in 2024; illustrates quantum hardware, not Qilimanjaro equipment.",
-      "credit": "Dev Jadiya",
-      "source_url": "https://commons.wikimedia.org/wiki/File:IBM_Quantum_Computer_Demo_at_ITUWTSA_2024,_Delhi_2.jpg",
+    "france-benghazi-consulate": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Benghazi_2007_Cattedrale.JPG/1280px-Benghazi_2007_Cattedrale.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "The former Italian cathedral in Benghazi, Libya, photographed in 2007. City context; this is not the reopened French consulate.",
+      "caption": "The former Italian cathedral in Benghazi, Libya, photographed in 2007. City context; this is not the reopened French consulate.",
+      "credit": "Siculo73",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Benghazi_2007_Cattedrale.JPG",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "einride-financing-deal": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Einride_T-pod.jpg/1280px-Einride_T-pod.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "An Einride T-pod autonomous electric truck. Product context; this photograph does not document the financing announcement.",
+      "caption": "An Einride T-pod autonomous electric truck. Product context; this photograph does not document the financing announcement.",
+      "credit": "JaredWS",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Einride_T-pod.jpg",
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
     },
-    "peru-mudslide-tragedy": {
-      "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Isla_Suasi_PUNO-PERU.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "alt": "Suasi Island in the department of Puno, Peru; geographic context, not the mudslide site.",
-      "caption": "Suasi Island in the department of Puno, Peru; geographic context, not the mudslide site.",
-      "credit": "Incacity",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Isla_Suasi_PUNO-PERU.jpg",
-      "license": "CC BY-SA 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
-    },
-    "pioneer-helmet-discovery": {
-      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Pioneer_Helmet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "alt": "The Pioneer Helmet discussed in this fact; this is not a photograph of its 1997 unveiling.",
-      "caption": "The Pioneer Helmet discussed in this fact; this is not a photograph of its 1997 unveiling.",
-      "credit": "Nathandbeal (talk)",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Pioneer_Helmet.jpg",
-      "license": "CC BY-SA 3.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+    "wharton-primer-educational-tools": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Huntsman_Hall_%28Philadelphia%29.JPG/1280px-Huntsman_Hall_%28Philadelphia%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "Huntsman Hall at the Wharton School in Philadelphia, photographed in 2006. Institution context; this is not the Primer software interface.",
+      "caption": "Huntsman Hall at the Wharton School in Philadelphia, photographed in 2006. Institution context; this is not the Primer software interface.",
+      "credit": "Jeffrey M. Vinocur",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Huntsman_Hall_(Philadelphia).JPG",
+      "license": "CC BY 2.5",
+      "license_url": "https://creativecommons.org/licenses/by/2.5"
     }
   }
 }
