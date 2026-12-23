@@ -16,6 +16,9 @@ class PhotoTests(unittest.TestCase):
     def test_an_unreachable_required_photo_blocks_publication(self):
         fetch=Mock(side_effect=OSError('Image unavailable'))
         with self.assertRaises(OSError):validate_required(self.edition(),fetch=fetch)
+    def test_known_cropped_and_full_original_are_the_same_recent_photo(self):
+        from backend.freshness import photo_id
+        self.assertEqual(photo_id({'source_url':'https://commons.wikimedia.org/wiki/File:I-Limb.jpg'}),photo_id({'source_url':'https://commons.wikimedia.org/wiki/File:I-Limb_(2608250622).jpg'}))
     def test_duplicate_and_unlicensed_photos_cannot_fill_slots(self):
         e=self.edition();e['sections'][1]['items'][0]['image']=copy.deepcopy(e['sections'][0]['items'][0]['image'])
         with self.assertRaisesRegex(ValueError,'Duplicate'):validate_required(e)

@@ -38,3 +38,6 @@ article>.eyebrow{font-size:11px;letter-spacing:.7px;font-weight:500}
 .source-attribution,.vocab-tip{font-size:12px;line-height:1.6;color:var(--muted);margin:12px 0}.tools select{font-size:12px;max-width:100%}
 
 .section-title{display:block}.section-updated{font-size:.875rem;line-height:1.5;color:var(--muted);margin:.5rem 0 1.5rem}
+
+/* Keep portrait products and tall equipment fully visible. */
+article img{object-fit:contain;background:var(--card)}

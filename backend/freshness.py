@@ -7,14 +7,20 @@ def canonical_url(value):
     return urllib.parse.urlunsplit((p.scheme,p.netloc.lower(),p.path.rstrip('/'),query, ''))
 
 def photo_id(photo):
+    def commons_key(name):
+        value=unicodedata.normalize('NFC',urllib.parse.unquote(name)).replace(' ','_').casefold()
+        # These two files are cropped/full views of the same credited Flickr
+        # photograph, so they share the same repetition identity.
+        if value=='i-limb.jpg':value='i-limb_(2608250622).jpg'
+        return 'commons:'+value
     url=photo.get('source_url','')
     if 'commons.wikimedia.org/wiki/File:' in url:
-        return 'commons:'+unicodedata.normalize('NFC',urllib.parse.unquote(urllib.parse.urlsplit(url).path.split('/wiki/File:',1)[1])).replace(' ','_').casefold()
+        return commons_key(urllib.parse.urlsplit(url).path.split('/wiki/File:',1)[1])
     url=photo.get('url','');p=urllib.parse.urlsplit(url);parts=p.path.split('/')
     if p.hostname and p.hostname.endswith('wikimedia.org'):
         try:name=parts[parts.index('thumb')+3] if 'thumb' in parts else parts[-1]
         except IndexError:name=parts[-1]
-        return 'commons:'+unicodedata.normalize('NFC',urllib.parse.unquote(name)).replace(' ','_').casefold()
+        return commons_key(name)
     return canonical_url(url)
 
 def headline_key(value):return re.sub(r'\W+','',value.casefold())
