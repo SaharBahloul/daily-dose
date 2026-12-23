@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
-from backend.automation import budget,quality,run_pipeline,normalize_sections
+from backend.automation import budget,quality,run_pipeline,normalize_sections,supported_draft
 from backend.retrieval import safe_url,text_only,attach_photos
 ROOT=Path(__file__).resolve().parents[1]
 class AutomationTests(unittest.TestCase):
@@ -46,6 +46,17 @@ class AutomationTests(unittest.TestCase):
  def test_quotes_and_numbers_still_validated(self):
   e,s=self.fixture();e['sections'][0]['items'][0]['summary']='A false statistic of 9999999 people.'
   with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_unsupported_extra_article_is_discarded_without_lowering_minimums(self):
+  e,s=self.fixture();bad=copy.deepcopy(e['sections'][0]['items'][0]);bad.update(id='unsupported-extra',headline='An unsupported extra report',summary='A fabricated count of 9999999 people.')
+  e['sections'][0]['items'].append(bad)
+  filtered,notes=supported_draft(e,s,e['edition_date'])
+  self.assertTrue(notes);self.assertEqual(len(filtered['sections'][0]['items']),5)
+  quality(filtered,s,e['edition_date'],dict(minimum_articles=5))
+ def test_filtering_cannot_publish_an_incomplete_edition(self):
+  e,s=self.fixture();e['sections'][0]['items'][0]['summary']='A fabricated count of 9999999 people.'
+  filtered,notes=supported_draft(e,s,e['edition_date'])
+  self.assertTrue(notes);self.assertEqual(len(filtered['sections'][0]['items']),4)
+  with self.assertRaises(ValueError):quality(filtered,s,e['edition_date'],dict(minimum_articles=5))
  def test_section_order_can_be_normalized_without_new_content(self):
   e,_=self.fixture();e['sections'].reverse();normalized=normalize_sections(e)
   self.assertEqual(normalized['sections'][0]['name'],'World Today')
@@ -102,6 +113,7 @@ class AutomationTests(unittest.TestCase):
   for text in ['Conformit\x00e','bad\ud800','bad\ufffd']:
    with self.subTest(text=repr(text)):
     with self.assertRaises(ValueError):validate_storage_text({'translation':text})
+  with self.assertRaises(ValueError):validate_storage_text({'bad\x00key':'value'})
  def test_direct_licensed_photo_survives_search_outage(self):
   from backend.retrieval import attach_photos
   a={'headline':'Pioneer Helmet','photo_query':'Pioneer Helmet','source_ids':['s']}

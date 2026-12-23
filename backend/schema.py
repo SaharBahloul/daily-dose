@@ -51,6 +51,7 @@ def with_evidence(evidence):
         fields={key:value for key,value in properties.items() if (key not in vocabulary or name=='English Vocabulary') and (key!='region' or name=='World Today') and (key!='photo_query' or name!='English Vocabulary')}
         sections[name]={'type':'array','items':{'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}}
     schema['properties']['sections']={'type':'object','properties':sections,'required':names,'additionalProperties':False}
+    schema['additionalProperties']=False
     return schema
 
 def resolve_quotes(edition,evidence):
@@ -78,6 +79,8 @@ def validate_storage_text(value,path='edition'):
     if isinstance(value,str):
         if any(ord(c)==0 or 0xd800<=ord(c)<=0xdfff or ord(c)==0xfffd for c in value):raise ValueError('Invalid Unicode text at '+path+'; write French accents using named HTML entities, never null characters or surrogate escapes')
     elif isinstance(value,dict):
-        for key,item in value.items():validate_storage_text(item,path+'.'+str(key))
+        for key,item in value.items():
+            validate_storage_text(key,path+'.[key]')
+            validate_storage_text(item,path+'.'+str(key))
     elif isinstance(value,list):
         for index,item in enumerate(value):validate_storage_text(item,path+'['+str(index)+']')

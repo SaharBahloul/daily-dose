@@ -30,7 +30,7 @@ def numeric_tokens(text):
         text=re.sub(r'\b'+word+r'\b',str(n),text,flags=re.I)
     return {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',text)}
 
-def validate(edition, evidence, day, minimum=5):
+def validate(edition, evidence, day, minimum=5, _article_only=False):
     if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
     if edition.get('edition_date')!=day: raise ValueError('Wrong edition date')
     sections=edition.get('sections',[])
@@ -74,7 +74,7 @@ def validate(edition, evidence, day, minimum=5):
             corpus=' '.join(sources[r].get('title','')+' '+sources[r]['text'] for r in refs)
             for number in re.findall(r'\d+(?:[.,]\d+)*',text):
                 if number.replace(',','') not in numeric_tokens(corpus): raise ValueError('Numeric claim '+number+' absent from evidence for '+item['id'])
-    if len(sections[-1]['items'])!=2: raise ValueError('Exactly two sourced facts required')
+    if not _article_only and len(sections[-1]['items'])!=2: raise ValueError('Exactly two sourced facts required')
     if count<minimum: raise ValueError('Insufficient evidence')
     # Structural checks do not prove semantic entailment; publication requires review.
     edition['sources']=[{k:s[k] for k in ['id','publisher','url','published_at']} for s in evidence if s['id'] in {r for section in sections for item in section['items'] for r in item['source_ids']}]
@@ -123,7 +123,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     from backend.schema import with_evidence,resolve_quotes,prepare_evidence
     prepare_evidence(evidence)
     response_schema=with_evidence(evidence) if provider=='gemini' else None
-    prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
+    prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous,ensure_ascii=False)+'\nEvidence: '+json.dumps(evidence,ensure_ascii=False)+'\n'+extra_prompt
     if response_schema:
         prompt+='\nSTRUCTURED OUTPUT FORMAT: Follow the provided JSON schema. sections is an OBJECT with the seven canonical section names as keys, each mapped directly to its article array. Do not output name/items wrappers. Include nonempty evidence_quotes for every article, selecting source_id and quote_index. Do not output a separate source_ids list; Python derives it from those citations. Every headline, summary, category, id and why_it_matters must be nonempty. Other irrelevant string fields can be empty.'
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')

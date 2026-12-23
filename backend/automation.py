@@ -78,6 +78,30 @@ def quality(edition,evidence,day,config,previous=None):
     edition['automation']={'status':'validated','generated_at':datetime.now(PARIS).isoformat(),'limitations':'AI-assisted explanations; automated checks and a separate evidence audit reduce errors but do not prove every claim.'}
     return edition
 
+def supported_draft(edition,evidence,day):
+    """Discard invalid articles, never alter their claims or relax edition gates."""
+    from backend.pipeline import validate,SECTIONS
+    from backend.schema import validate_storage_text
+    draft=normalize_sections(copy.deepcopy(edition));notes=[];ids=set();headlines=set()
+    draft.pop('_validation_notes',None)
+    for section in draft['sections']:
+        kept=[]
+        for item in section['items']:
+            try:
+                validate_storage_text(item)
+                single={'edition_date':draft['edition_date'],'sections':[{'name':name,'items':[item] if name==section['name'] else []} for name in SECTIONS]}
+                validate(single,evidence,day,minimum=0,_article_only=True)
+                key=re.sub(r'\W+','',item['headline'].casefold())
+                if item['id'] in ids or key in headlines:raise ValueError('Duplicate article ID or headline')
+                if section['name']=='English Vocabulary' and any(not isinstance(item.get(f),str) or not item[f].strip() for f in ['term','translation','example','usage_context']):raise ValueError('Incomplete vocabulary')
+                ids.add(item['id']);headlines.add(key);kept.append(item)
+            except (ValueError,TypeError,KeyError) as exc:
+                label=item.get('id','unknown') if isinstance(item,dict) else 'invalid item'
+                notes.append(section['name']+' / '+label+': '+str(exc))
+        section['items']=kept
+    if notes:print('Discarded unsupported/incomplete items: '+str(len(notes)),flush=True)
+    return draft,notes
+
 def run_pipeline(config,day,now,previous,request,generate,audit):
     collected=collect_sources(config,now,request)
     for row in collected:
@@ -90,8 +114,11 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     print('Retrieved evidence:',json.dumps(kinds),'publishers:',len({e['publisher'] for e in evidence}))
     if kinds.get('world',0)<5 or kinds.get('startup',0)+kinds.get('innovation',0)<4:raise ValueError('Insufficient fresh world/startup evidence')
     raw,usage1=generate(evidence,day,config,previous)
+    raw,discarded=supported_draft(raw,evidence,day)
+    if discarded:raw['_validation_notes']=discarded
     # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
+    reviewed,discarded=supported_draft(reviewed,evidence,day)
     repair_usage={}
     try:
         edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
@@ -99,8 +126,9 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
         from backend import pipeline
         if pipeline._model_call_count and pipeline._model_call_count<config['max_calls']:
             print('One bounded correction for: '+str(first_error),flush=True)
-            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed)
+            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Discarded invalid items: '+json.dumps(discarded)+'. Do not restore unsupported claims from discarded items. Fill missing slots with distinct genuinely supported topics. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed,ensure_ascii=False)
             reviewed,repair_usage=generate(evidence,day,config,previous,extra_prompt=repair)
+            reviewed,discarded=supported_draft(reviewed,evidence,day)
         try:
             edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
         except ValueError:
@@ -145,7 +173,7 @@ def main():
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):
-        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition)
+        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
         return generate(evidence,day,config,previous,extra_prompt=extra)
     try:
         edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit)
