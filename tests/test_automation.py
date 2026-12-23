@@ -7,6 +7,8 @@ from backend.automation import budget,quality,run_pipeline,normalize_sections,su
 from backend.retrieval import safe_url,text_only,attach_photos
 ROOT=Path(__file__).resolve().parents[1]
 class AutomationTests(unittest.TestCase):
+ def setUp(self):
+  self.clock=patch('backend.retrieval.time.sleep');self.clock.start();self.addCleanup(self.clock.stop)
  def fixture(self):
   r=json.loads((ROOT/'backend/global-edition-review.json').read_text());e=r['edition'];sources=r['evidence']
   for s in sources:s['kind']='world'

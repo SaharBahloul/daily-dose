@@ -13,6 +13,22 @@ on:
         description: Optional successful live-test run ID for rollback-only database publication test (migration 002 required)
         type: string
         required: false
+      verify_refresh:
+        description: Also exercise the rollback-only atomic refresh test (migration 003)
+        type: boolean
+        default: false
+      publish_test_run:
+        description: Publish a validated current-day preview from this workflow, with no new AI calls
+        type: string
+        required: false
+      export_only:
+        description: Rebuild public CDN snapshots from published rows, without generating content
+        type: boolean
+        default: false
+      refresh_today:
+        description: Explicitly generate a replacement for today's edition, retaining the previous revision
+        type: boolean
+        default: false
       test_live:
         description: Test live retrieval, AI audit and photos without changing published content
         type: boolean
@@ -41,6 +57,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   edition:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: editorial
@@ -48,33 +68,51 @@ jobs:
       PYTHONUNBUFFERED: 1
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_PUBLIC_KEY: ${{ vars.SUPABASE_PUBLIC_KEY }}
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
       RETRY_FAILED: ${{ inputs.retry_failed }}
       VERIFY_TEST_RUN: ${{ inputs.verify_test_run }}
+      VERIFY_REFRESH: ${{ inputs.verify_refresh }}
+      PUBLISH_TEST_RUN: ${{ inputs.publish_test_run }}
+      EXPORT_ONLY: ${{ inputs.export_only }}
+      REFRESH_TODAY: ${{ inputs.refresh_today }}
       TEST_LIVE: ${{ inputs.test_live }}
       PUBLISH_GLOBAL_REVIEWED: ${{ inputs.publish_global_reviewed }}
       PUBLISH_FIRST_REVIEWED: ${{ inputs.publish_first_reviewed }}
       COLLECT_ONLY: ${{ inputs.collect_only }}
       PUBLISH_DATE: ${{ inputs.publish_date }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        if: inputs.verify_test_run != ''
+      - name: Verify publication artifact provenance
+        if: inputs.verify_test_run != '' || inputs.publish_test_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m backend.verify_run
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: inputs.verify_test_run != '' || inputs.publish_test_run != ''
         with:
           name: edition-review
           path: review-input
-          run-id: ${{ inputs.verify_test_run }}
+          run-id: ${{ inputs.verify_test_run || inputs.publish_test_run }}
           github-token: ${{ github.token }}
       - name: Retrieve, validate and auto-publish daily edition
         shell: bash
         run: |
           if [ -n "$VERIFY_TEST_RUN" ]; then
-            python -m backend.verify_publication review-input/automation-result.json
+            if [ "$VERIFY_REFRESH" = "true" ]; then
+              python -m backend.verify_publication review-input/automation-result.json --refresh
+            else
+              python -m backend.verify_publication review-input/automation-result.json
+            fi
+          elif [ -n "$PUBLISH_TEST_RUN" ]; then
+            python -m backend.publish_validated review-input/automation-result.json
+          elif [ "$EXPORT_ONLY" = "true" ]; then
+            echo 'Export-only run: no AI requests'
           elif [ "$TEST_LIVE" = "true" ]; then
             python -m backend.automation --test-live
           elif [ "$PUBLISH_GLOBAL_REVIEWED" = "true" ]; then
@@ -87,10 +125,27 @@ jobs:
             python -m backend.pipeline --publish "$PUBLISH_DATE"
           elif [ "$RETRY_FAILED" = "true" ]; then
             python -m backend.automation --retry-failed
+          elif [ "$REFRESH_TODAY" = "true" ]; then
+            python -m backend.automation --refresh-today
           else
             python -m backend.automation
           fi
-      - uses: actions/upload-artifact@v4
+      - name: Export published content to public CDN snapshots
+        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == ''
+        run: python -m backend.export_public
+      - name: Publish only generated public snapshots
+        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == ''
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- frontend/public/data
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish validated Daily Dose CDN snapshots'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: edition-review

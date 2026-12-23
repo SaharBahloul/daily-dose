@@ -7,8 +7,10 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 SECTIONS = ['World Today','Startup Radar','Emerging Trends','Career Intelligence','Real Earnings','English Vocabulary','Two Facts of the Day']
 def request(url, data=None, headers=None, method=None, timeout=45):
+    from backend.network import check_destination,SafeRedirects
+    check_destination(url)
     req=urllib.request.Request(url,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json',**(headers or {})},method=method)
-    with urllib.request.urlopen(req,timeout=timeout) as response:
+    with urllib.request.build_opener(SafeRedirects()).open(req,timeout=timeout) as response:
         raw=response.read(2_000_001)
         if len(raw)>2_000_000: raise ValueError('Response too large')
         return json.loads(raw) if raw and ('json' in response.headers.get('Content-Type','') or raw.lstrip()[:1] in (b'{',b'[')) else raw
@@ -119,11 +121,12 @@ def model_request(url,data,headers,config):
 def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
     print(('Evidence audit' if extra_prompt else 'Shared edition generation')+' starting with '+model,flush=True)
-    if not model or not 1<=config['max_calls']<=3 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most three requests with one transient-error retry')
+    if not model or not 1<=config['max_calls']<=4 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most four requests with one transient-error retry')
     from backend.schema import with_evidence,resolve_quotes,prepare_evidence
     prepare_evidence(evidence)
     response_schema=with_evidence(evidence) if provider=='gemini' else None
-    prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous,ensure_ascii=False)+'\nEvidence: '+json.dumps(evidence,ensure_ascii=False)+'\n'+extra_prompt
+    from backend.freshness import prompt_history
+    prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(prompt_history(previous),ensure_ascii=False)+'\nEvidence: '+json.dumps(evidence,ensure_ascii=False)+'\n'+extra_prompt
     if response_schema:
         prompt+='\nSTRUCTURED OUTPUT FORMAT: Follow the provided JSON schema. sections is an OBJECT with the seven canonical section names as keys, each mapped directly to its article array. Do not output name/items wrappers. Include nonempty evidence_quotes for every article, selecting source_id and quote_index. Do not output a separate source_ids list; Python derives it from those citations. Every headline, summary, category, id and why_it_matters must be nonempty. Other irrelevant string fields can be empty.'
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')

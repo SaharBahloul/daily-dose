@@ -1,0 +1,29 @@
+"""Publish a trusted current-day live-test artifact without another AI request."""
+import argparse,json,os,uuid
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from backend.pipeline import Database,request
+from backend.schema import validate_storage_text
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('artifact');args=parser.parse_args()
+    result=json.loads(Path(args.artifact).read_text());edition=result['edition'];day=datetime.now(ZoneInfo('Europe/Paris')).date().isoformat()
+    if result.get('status')!='validated_test' or edition.get('automation',{}).get('status')!='validated' or edition.get('automation',{}).get('policy_version')!=2 or edition.get('edition_date')!=day:raise ValueError('Only a trusted current-policy, current-day validated test edition can be published')
+    age=(datetime.now(ZoneInfo('Europe/Paris'))-datetime.fromisoformat(edition['automation']['generated_at'])).total_seconds()
+    if not 0<=age<=21600:raise ValueError('Preview is expired or future-dated; generate a fresh edition')
+    validate_storage_text(edition)
+    db=Database();rows=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=published_at',headers=db.headers);token=str(uuid.uuid4())
+    if rows and rows[0]['published_at']!=result.get('base_publication'):raise ValueError('Published edition changed since preview; no overwrite')
+    claim='claim_refresh' if rows else 'claim_generation'
+    if not db.rpc(claim,{'p_day':day,'p_token':token}):raise ValueError('Publication slot is already running')
+    try:
+        fields={'p_day':day,'p_token':token,'p_payload':edition,'p_usage':result.get('usage',{}),'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']}
+        if rows:db.rpc('publish_refresh',{**fields,'p_expected_published_at':rows[0]['published_at']})
+        else:db.rpc('save_generation',fields);db.rpc('publish_reviewed_edition',{'p_day':day})
+    except Exception:
+        db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':'Validated publication failed; existing public edition retained'});raise
+    actual=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=payload,published_at',headers=db.headers)
+    if not actual or actual[0]['payload']!=edition:raise ValueError('Published payload does not match validated preview; investigate before exporting')
+    print('PUBLISHED VALIDATED EDITION '+day+': all sections replaced atomically. No new AI calls; previous revision retained.')
+if __name__=='__main__':main()

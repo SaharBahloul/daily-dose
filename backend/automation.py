@@ -4,12 +4,13 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from backend.retrieval import attach_photos,collect_sources,safe_url
+from backend.freshness import history,prompt_history,section_fingerprint,canonical_url,headline_key,term_keys,extend_history
 ROOT=Path(__file__).parent
 PARIS=ZoneInfo('Europe/Paris')
 
 def budget(evidence,previous,config):
     # Reserve room for instructions and the correction/audit prompt, not just feed text.
-    remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(previous))-72000
+    remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(prompt_history(previous)))-72000
     selected=[]
     # Reserve distinct reference candidates for the two facts; a long article
     # must not crowd the entire reference pool out of a finite model budget.
@@ -20,7 +21,8 @@ def budget(evidence,previous,config):
         row=copy.deepcopy(original)
         row['text']=row['text'][:3500]
         from backend.schema import prepare_evidence
-        prepare_evidence([row])
+        try:prepare_evidence([row])
+        except ValueError:continue
         size=len(json.dumps(row))
         if size<=remaining:selected.append(row);remaining-=size
     if not selected:raise ValueError('No evidence within input budget')
@@ -69,20 +71,30 @@ def quality(edition,evidence,day,config,previous=None):
     if previous:
         old_facts={t.casefold() for t in previous.get('fact_headlines',[])}
         if any(a['headline'].casefold() in old_facts for a in edition['sections'][6]['items']):raise ValueError('Repeated fact')
-        old_terms={t.casefold() for t in previous.get('terms',[])}
+        old_terms={key for t in previous.get('terms',[]) for key in term_keys(t)}|set(previous.get('all_term_keys',[]))
         current=[a['term'].casefold() for a in edition['sections'][5]['items']]
         if len(set(current))!=len(current):raise ValueError('Duplicate vocabulary')
-        if any(t in old_terms for t in current):raise ValueError('Repeated vocabulary requires intentional revision policy')
+        if any(term_keys(t).intersection(old_terms) for t in current):raise ValueError('Repeated vocabulary requires intentional revision policy')
+        for section in edition['sections']:
+            for a in section['items']:
+                urls={canonical_url(sources[r]['url']) for r in a['source_ids']}
+                if section['name']=='Two Facts of the Day' and urls.intersection(set(previous.get('fact_urls',[]))|set(previous.get('all_fact_urls',[]))):raise ValueError('Previously used fact reference; choose a different fact')
+                if section['name']=='Startup Radar' and not any(sources[r].get('kind') in ('startup','innovation') and canonical_url(sources[r]['url']) not in previous.get('startup_urls',[]) for r in a['source_ids']):raise ValueError('Repeated startup development; choose a different source/development')
+                if section['name']!='World Today' and headline_key(a['headline']) in previous.get('nonnews_headlines',[]):raise ValueError('Repeated non-news topic headline')
+            if section['items'] and section_fingerprint(section,evidence) in previous.get('section_fingerprints',{}).get(section['name'],[]):raise ValueError('Section content unchanged: '+section['name'])
     # Preserve rights/attribution, not the source's full text, in the public snapshot.
     edition['sources']=[{k:s.get(k,'') for k in ['id','publisher','url','published_at','author','license','license_url','title','date_kind','kind']} for s in evidence if s['id'] in {r for sec in edition['sections'] for a in sec['items'] for r in a['source_ids']}]
-    edition['automation']={'status':'validated','generated_at':datetime.now(PARIS).isoformat(),'limitations':'AI-assisted explanations; automated checks and a separate evidence audit reduce errors but do not prove every claim.'}
+    generated_at=datetime.now(PARIS).isoformat()
+    for section in edition['sections']:
+        section['updated_at']=generated_at;section['content_fingerprint']=section_fingerprint(section,evidence)
+    edition['automation']={'status':'validated','policy_version':2,'generated_at':generated_at,'limitations':'AI-assisted explanations; automated checks and a separate evidence audit reduce errors but do not prove every claim.'}
     return edition
 
-def supported_draft(edition,evidence,day):
+def supported_draft(edition,evidence,day,previous=None):
     """Discard invalid articles, never alter their claims or relax edition gates."""
     from backend.pipeline import validate,SECTIONS
     from backend.schema import validate_storage_text
-    draft=normalize_sections(copy.deepcopy(edition));notes=[];ids=set();headlines=set()
+    draft=normalize_sections(copy.deepcopy(edition));notes=[];ids=set();headlines=set();previous=previous or {};lookup={s['id']:s for s in evidence}
     draft.pop('_validation_notes',None)
     for section in draft['sections']:
         kept=[]
@@ -94,6 +106,8 @@ def supported_draft(edition,evidence,day):
                 key=re.sub(r'\W+','',item['headline'].casefold())
                 if item['id'] in ids or key in headlines:raise ValueError('Duplicate article ID or headline')
                 if section['name']=='English Vocabulary' and any(not isinstance(item.get(f),str) or not item[f].strip() for f in ['term','translation','example','usage_context']):raise ValueError('Incomplete vocabulary')
+                if section['name']=='English Vocabulary' and term_keys(item['term']).intersection({key for term in previous.get('terms',[]) for key in term_keys(term)}|set(previous.get('all_term_keys',[]))):raise ValueError('Previously taught vocabulary; choose a new term')
+                if section['name']=='Two Facts of the Day' and {canonical_url(lookup[r]['url']) for r in item['source_ids']}.intersection(set(previous.get('fact_urls',[]))|set(previous.get('all_fact_urls',[]))):raise ValueError('Previously published fact reference; choose a new fact')
                 ids.add(item['id']);headlines.add(key);kept.append(item)
             except (ValueError,TypeError,KeyError) as exc:
                 label=item.get('id','unknown') if isinstance(item,dict) else 'invalid item'
@@ -102,23 +116,36 @@ def supported_draft(edition,evidence,day):
     if notes:print('Discarded unsupported/incomplete items: '+str(len(notes)),flush=True)
     return draft,notes
 
-def run_pipeline(config,day,now,previous,request,generate,audit):
+def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
     collected=collect_sources(config,now,request)
+    research_usage={}
+    if research:
+        discovered,research_usage=research(collected,now,previous,config,request)
+        seen={s['url'] for s in collected}
+        new=[]
+        for row in discovered:
+            if row['url'] not in seen:new.append(row);seen.add(row['url'])
+        old=collected;collected=[]
+        for i in range(max(len(old),len(new)*2)):
+            if i<len(old):collected.append(old[i])
+            if i%2==0 and i//2<len(new):collected.append(new[i//2])
+    used_facts=set(previous.get('fact_urls',[]))|set(previous.get('all_fact_urls',[]))
+    collected=[r for r in collected if r.get('kind')!='fact' or canonical_url(r['url']) not in used_facts]
     for row in collected:
         age=(datetime.fromisoformat(day).date()-datetime.fromisoformat(row['published_at']).astimezone(PARIS).date()).days
         row['allowed_current_news']=row.get('kind')=='world' and 0<=age<2
-        row['allowed_startup_report']=row.get('kind') in ('startup','innovation') and 0<=age<7
+        row['allowed_startup_report']=row.get('kind') in ('startup','innovation') and 0<=age<7 and canonical_url(row['url']) not in previous.get('startup_urls',[])
     evidence=budget(collected,previous,config)
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
     print('Retrieved evidence:',json.dumps(kinds),'publishers:',len({e['publisher'] for e in evidence}))
     if kinds.get('world',0)<5 or kinds.get('startup',0)+kinds.get('innovation',0)<4:raise ValueError('Insufficient fresh world/startup evidence')
     raw,usage1=generate(evidence,day,config,previous)
-    raw,discarded=supported_draft(raw,evidence,day)
+    raw,discarded=supported_draft(raw,evidence,day,previous)
     if discarded:raw['_validation_notes']=discarded
     # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
-    reviewed,discarded=supported_draft(reviewed,evidence,day)
+    reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
     repair_usage={}
     try:
         edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
@@ -128,7 +155,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
             print('One bounded correction for: '+str(first_error),flush=True)
             repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Discarded invalid items: '+json.dumps(discarded)+'. Do not restore unsupported claims from discarded items. Fill missing slots with distinct genuinely supported topics. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed,ensure_ascii=False)
             reviewed,repair_usage=generate(evidence,day,config,previous,extra_prompt=repair)
-            reviewed,discarded=supported_draft(reviewed,evidence,day)
+            reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
         try:
             edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
         except ValueError:
@@ -140,33 +167,37 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
         raise
     print('Content validation passed; attaching licensed photographs',flush=True)
-    attach_photos(edition,evidence,request,config.get('max_photo_lookups',12))
+    attach_photos(edition,evidence,request,config.get('max_photo_lookups',24),used_images=previous.get('used_images',[]))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
-    if photos<3 or photo_sections<2:raise ValueError('Insufficient licensed subject photographs: '+str(photos)+' placements across '+str(photo_sections)+' sections')
+    subjects=sum(len(s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
+    edition['automation']['photos']={'attached':photos,'subjects':subjects,'status':'complete' if photos==subjects else 'partial'}
+    if config.get('require_photo_minimum',False) and (photos<3 or photo_sections<2):raise ValueError('Insufficient licensed subject photographs: '+str(photos)+' placements across '+str(photo_sections)+' sections')
+    if photos<subjects:print('Publishing validated text with '+str(photos)+'/'+str(subjects)+' distinct licensed subject photos; no unrelated/repeated filler',flush=True)
     from backend import pipeline
     for section in edition['sections']:
         for article in section['items']:
             article.pop('evidence_quotes',None)
             article.pop('photo_query',None)
-    usage={'calls':pipeline._model_call_count or 2,'generation':usage1,'evidence_audit':usage2,'bounded_correction':repair_usage,'photos':photos,'source_counts':kinds}
+    usage={'calls':pipeline._model_call_count or 2,'research':research_usage,'generation':usage1,'evidence_audit':usage2,'bounded_correction':repair_usage,'photos':photos,'source_counts':kinds}
     from backend.schema import validate_storage_text
     validate_storage_text(edition)
     return edition,evidence,usage
 
 def main():
     from backend.pipeline import Database,request,generate
-    parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');parser.add_argument('--refresh-today',action='store_true');args=parser.parse_args()
     config=json.loads((ROOT/'config.json').read_text());now=datetime.now(PARIS);day=now.date().isoformat();db=Database();token=str(uuid.uuid4())
-    rows=request(db.url+'editions?select=edition_date,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
-    previous={'headlines':[a['headline'] for row in rows[:7] for s in row['payload']['sections'] for a in s['items']], 'fact_headlines':[a['headline'] for row in rows for s in row['payload']['sections'] if s['name']=='Two Facts of the Day' for a in s['items']], 'terms':[a.get('term','') for row in rows for s in row['payload']['sections'] if s['name']=='English Vocabulary' for a in s['items']]}
-    if not args.test_live and any(r['edition_date']==day for r in rows):
+    rows=request(db.url+'editions?select=edition_date,published_at,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
+    previous=extend_history(history(rows),ROOT.parent/'frontend/public/data/history.json');current=next((r for r in rows if r['edition_date']==day),None)
+    if not args.test_live and current and not args.refresh_today:
         print('Already published for '+day+'; duplicate run makes no AI calls');return
     claimed=False
     if args.retry_failed and not args.test_live:
         request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')
     if not args.test_live:
-        if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):
+        claim='claim_refresh' if args.refresh_today and current else 'claim_generation'
+        if not db.rpc(claim,{'p_day':day,'p_token':token}):
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
             if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and config.get('auto_publish'):
                 db.rpc('publish_reviewed_edition',{'p_day':day});print('Resumed publication of previously validated automated draft');return
@@ -176,10 +207,16 @@ def main():
         extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
         return generate(evidence,day,config,previous,extra_prompt=extra)
     try:
-        edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit)
+        research_fn=None
+        if config.get('discovery',{}).get('enabled'):
+            from backend.discovery import research as discover
+            from backend.pipeline import model_request
+            research_fn=lambda seed,now,previous,cfg,req:discover(seed,now,previous,cfg,req,model_request)
+        edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit,research_fn)
         Path('artifacts').mkdir(exist_ok=True)
         # Do not publish full evidence or private credentials as public repository files/artifacts.
-        Path('artifacts/automation-result.json').write_text(json.dumps({'status':'validated_test' if args.test_live else 'published','edition':edition,'usage':usage},indent=2))
+        result={'status':'validated_test' if args.test_live else 'validated_candidate','base_publication':current['published_at'] if current else None,'edition':edition,'usage':usage}
+        Path('artifacts/automation-result.json').write_text(json.dumps(result,indent=2))
         if args.test_live:
             print('LIVE TEST PASSED: fresh retrieval → Gemini → independent evidence audit → deterministic validation → licensed photos')
             if args.test_persistence:
@@ -189,11 +226,15 @@ def main():
                 if not result:raise ValueError('Persistence transaction test failed')
                 print('DATABASE PUBLICATION TRANSACTION TEST PASSED (rolled back; no public changes)')
             return
-        db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
         if not config.get('auto_publish'):raise ValueError('Automatic publication disabled')
-        db.rpc('publish_reviewed_edition',{'p_day':day})
+        if args.refresh_today and current:
+            db.rpc('publish_refresh',{'p_day':day,'p_token':token,'p_expected_published_at':current['published_at'],'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
+        else:
+            db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
+            db.rpc('publish_reviewed_edition',{'p_day':day})
         published=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=edition_date',headers=db.headers)
         if not published:raise ValueError('Publication not visible after saving')
+        result['status']='published';Path('artifacts/automation-result.json').write_text(json.dumps(result,indent=2))
         print('AUTO-PUBLISHED '+day+' — all five reader sections validated; '+str(usage['photos'])+' photos')
     except Exception as exc:
         import traceback
