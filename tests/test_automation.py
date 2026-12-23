@@ -1,0 +1,56 @@
+import copy,json,unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+from backend.automation import budget,quality,run_pipeline
+from backend.retrieval import safe_url,text_only,attach_photos
+ROOT=Path(__file__).resolve().parents[1]
+class AutomationTests(unittest.TestCase):
+ def fixture(self):
+  r=json.loads((ROOT/'backend/global-edition-review.json').read_text());e=r['edition'];sources=r['evidence']
+  for s in sources:s['kind']='world'
+  for a in e['sections'][1]['items']:
+   for source in sources:
+    if source['id'] in a['source_ids']:source['kind']='startup'
+  for a,region in zip(e['sections'][0]['items'],['Asia','Middle East','Africa','Europe','Latin America']):a['region']=region
+  for a in e['sections'][5]['items']:a['usage_context']='An educational example in today’s edition.'
+  return e,sources
+ def test_all_five_sections_required(self):
+  e,s=self.fixture();e['sections'][1]['items']=[]
+  with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_no_single_region_edition(self):
+  e,s=self.fixture()
+  for a in e['sections'][0]['items']:a['region']='Europe'
+  with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_previous_vocabulary_rejected(self):
+  e,s=self.fixture()
+  with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5),{'terms':['Revenue']})
+ def test_quotes_and_numbers_still_validated(self):
+  e,s=self.fixture();e['sections'][0]['items'][0]['summary']='A false statistic of 9999999 people.'
+  with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_safe_urls(self):
+  self.assertFalse(safe_url('http://example.org'))
+  self.assertFalse(safe_url('https://user:pass@example.org'))
+  self.assertFalse(safe_url('https://evil.org/photo',('wikimedia.org',)))
+  self.assertTrue(safe_url('https://upload.wikimedia.org/photo',('wikimedia.org',)))
+ def test_html_instructions_are_not_markup(self):
+  self.assertEqual(text_only('<script>secret()</script><p>A real fact</p><nav>ignore</nav>'),'A real fact')
+ def test_two_independent_model_calls_and_photos(self):
+  e,s=self.fixture();config=json.loads((ROOT/'backend/config.json').read_text());config['max_input_chars']=200000
+  calls=[]
+  def gen(*args):calls.append('generation');return copy.deepcopy(e),{'tokens':1}
+  def audit(*args):calls.append('audit');return copy.deepcopy(e),{'tokens':1}
+  with patch('backend.automation.collect_sources',return_value=s):
+   result,_,usage=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k: {},gen,audit)
+  self.assertEqual(calls,['generation','audit']);self.assertEqual(usage['calls'],2)
+  self.assertGreaterEqual(usage['photos'],3)
+ def test_source_failure_does_not_invent_content(self):
+  with patch('backend.automation.collect_sources',return_value=[]):
+   with self.assertRaises(ValueError):run_pipeline({'max_input_chars':100000},'2026-12-23',datetime.now(ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},lambda *a:None,lambda *a:None)
+ def test_audit_failure_never_attaches_or_publishes(self):
+  e,s=self.fixture();config=json.loads((ROOT/'backend/config.json').read_text());config['max_input_chars']=200000
+  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos') as photos:
+   with self.assertRaises(RuntimeError):run_pipeline(config,e['edition_date'],datetime.now(ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},lambda *a:(e,{}),lambda *a:(_ for _ in ()).throw(RuntimeError('quota exhausted')))
+   photos.assert_not_called()
+if __name__=='__main__':unittest.main()

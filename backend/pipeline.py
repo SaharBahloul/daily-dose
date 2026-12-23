@@ -1,5 +1,5 @@
 """One shared generation; standard library only. Never called by the browser."""
-import argparse, email.utils, hashlib, html, json, os, re, sys, urllib.request, uuid
+import argparse, email.utils, hashlib, html, json, os, re, sys, time, urllib.request, urllib.error, uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -64,17 +64,30 @@ class Database:
         key=os.environ['SUPABASE_SERVICE_ROLE_KEY']; self.headers={'apikey':key,'Authorization':'Bearer '+key}
     def rpc(self,name,data): return request(self.url+'rpc/'+name,data,self.headers)
 
+_model_call_count=0
+
+def model_request(url,data,headers,config):
+    global _model_call_count
+    for attempt in range(config.get('max_retries',0)+1):
+        if _model_call_count>=config['max_calls']:raise ValueError('Per-run AI request cap reached')
+        _model_call_count+=1
+        try:return request(url,data,headers,timeout=180)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (502,503,504) or attempt>=config.get('max_retries',0):raise
+            print('AI service temporarily unavailable; one bounded retry',file=sys.stderr)
+            time.sleep(2)
+
 def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
-    if not model or config['max_calls'] not in (1,2) or config['max_retries']!=0: raise ValueError('Only one generation and one audit call permitted; no automatic retries')
+    if not model or not 1<=config['max_calls']<=3 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most three requests with one transient-error retry')
     prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
     if provider=='groq':
-        data=request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key})
+        data=model_request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key},config)
         return json.loads(data['choices'][0]['message']['content']),data.get('usage',{})
     if provider=='gemini':
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
-        data=request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens']}},{'x-goog-api-key':key},timeout=180)
+        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens']}},{'x-goog-api-key':key},config)
         candidate=data.get('candidates',[{}])[0]
         if candidate.get('finishReason') not in (None,'STOP'): raise ValueError('AI response incomplete: '+str(candidate.get('finishReason')))
         return json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),data.get('usageMetadata',{})

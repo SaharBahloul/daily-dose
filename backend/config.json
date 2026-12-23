@@ -1,8 +1,8 @@
 {
   "max_input_chars": 125000,
   "max_output_tokens": 16000,
-  "max_calls": 2,
-  "max_retries": 0,
+  "max_calls": 3,
+  "max_retries": 1,
   "minimum_articles": 15,
   "weights": {
     "reliability": 0.25,
