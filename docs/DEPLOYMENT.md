@@ -51,10 +51,10 @@ Add environment variables:
 
 Enable Actions. Workflow `.github/workflows/daily-edition.yml` runs at 07:00 Europe/Paris using timezone-aware scheduling, including DST; GitHub may delay or skip scheduled jobs under load. Keep workflows on the default branch. Check GitHub settings if scheduled workflows become inactive. Your computer need not be running. No GitHub PAT is needed by this workflow.
 
-## 6. First generation and review
-Run Actions → Daily edition → Run workflow with publish_date empty. Inspect generation_logs and the draft edition in Supabase Studio. Verify every event, publication date, funding figure, earnings period and material claim against the actual sources. Structural and quote checks alone do not prove truth. Edit draft payload in Studio if necessary and rerun validation locally with the same evidence before publishing. Never edit a published snapshot silently.
+## 6. Daily automation and first live test
+The daily workflow now runs `backend.automation`: retrieve broad fresh evidence, generate and audit with the selected model, validate dates/figures/coverage, attach licensed photos, save and auto-publish. Start with the **test_live** manual input to test real feeds and the model without changing public content. Inspect the workflow output and automation-result artifact. Publication is refused on failed quality gates or exhausted quota. At most three physical AI requests are permitted; there is no paid fallback.
 
-After review run the workflow with publish_date set to the reviewed ISO date. Only this path publishes. View the public site and confirm the same edition is readable logged out, including source links and actual publication time. This live end-to-end check is mandatory before describing automation as operational. Generation remains draft-first until a separate reviewed change enables auto-publication; no such switch is included in this MVP.
+See [AUTOMATION.md](AUTOMATION.md) for exact thresholds and remaining limits. Optional migration 002 enables a rolled-back production RPC transaction test. The original manual publish_date option remains for deliberate draft review, but is no longer required for successful scheduled automated editions.
 
 ## 7. Launch and maintenance checklist
 - Complete operator identity/contact and final privacy/terms; confirm the code license.

@@ -41,6 +41,8 @@ def quality(edition,evidence,day,config,previous=None):
                     if not isinstance(a.get(f),str) or not a[f].strip():raise ValueError('Missing vocabulary '+f)
     if len(regions-{'Global'})<config.get('min_world_regions',3):raise ValueError('Insufficient regional diversity')
     if previous:
+        old_facts={t.casefold() for t in previous.get('fact_headlines',[])}
+        if any(a['headline'].casefold() in old_facts for a in edition['sections'][6]['items']):raise ValueError('Repeated fact')
         old_terms={t.casefold() for t in previous.get('terms',[])}
         current=[a['term'].casefold() for a in edition['sections'][5]['items']]
         if len(set(current))!=len(current):raise ValueError('Duplicate vocabulary')
@@ -59,12 +61,18 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     raw,usage1=generate(evidence,day,config,previous)
     # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
-    edition=quality(reviewed,evidence,day,config,previous)
+    try:
+        edition=quality(reviewed,evidence,day,config,previous)
+    except ValueError as exc:
+        Path('artifacts').mkdir(exist_ok=True)
+        Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in reviewed.get('sections',[])},'source_count':len(evidence)},indent=2))
+        raise
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',12))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
     if photos<3 or photo_sections<2:raise ValueError('Insufficient licensed subject photographs')
-    usage={'calls':2,'generation':usage1,'evidence_audit':usage2,'photos':photos,'source_counts':kinds}
+    from backend import pipeline
+    usage={'calls':pipeline._model_call_count or 2,'generation':usage1,'evidence_audit':usage2,'photos':photos,'source_counts':kinds}
     return edition,evidence,usage
 
 def main():
@@ -72,12 +80,16 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');args=parser.parse_args()
     config=json.loads((ROOT/'config.json').read_text());now=datetime.now(PARIS);day=now.date().isoformat();db=Database();token=str(uuid.uuid4())
     rows=request(db.url+'editions?select=edition_date,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
-    previous={'headlines':[a['headline'] for row in rows for s in row['payload']['sections'] for a in s['items']], 'terms':[a.get('term','') for row in rows for s in row['payload']['sections'] if s['name']=='English Vocabulary' for a in s['items']]}
+    previous={'headlines':[a['headline'] for row in rows[:7] for s in row['payload']['sections'] for a in s['items']], 'fact_headlines':[a['headline'] for row in rows for s in row['payload']['sections'] if s['name']=='Two Facts of the Day' for a in s['items']], 'terms':[a.get('term','') for row in rows for s in row['payload']['sections'] if s['name']=='English Vocabulary' for a in s['items']]}
     if not args.test_live and any(r['edition_date']==day for r in rows):
         print('Already published for '+day+'; duplicate run makes no AI calls');return
     claimed=False
     if not args.test_live:
-        if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):raise SystemExit('Generation already reserved; no duplicate AI request')
+        if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):
+            draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
+            if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and config.get('auto_publish'):
+                db.rpc('publish_reviewed_edition',{'p_day':day});print('Resumed publication of previously validated automated draft');return
+            raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):
         extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and exact evidence quotes.\nDRAFT: '+json.dumps(edition)

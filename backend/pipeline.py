@@ -71,7 +71,7 @@ def model_request(url,data,headers,config):
     for attempt in range(config.get('max_retries',0)+1):
         if _model_call_count>=config['max_calls']:raise ValueError('Per-run AI request cap reached')
         _model_call_count+=1
-        try:return request(url,data,headers,timeout=180)
+        try:return request(url,data,headers,timeout=config.get('request_timeout_seconds',180))
         except urllib.error.HTTPError as exc:
             if exc.code not in (502,503,504) or attempt>=config.get('max_retries',0):raise
             print('AI service temporarily unavailable; one bounded retry',file=sys.stderr)
@@ -87,7 +87,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
         return json.loads(data['choices'][0]['message']['content']),data.get('usage',{})
     if provider=='gemini':
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
-        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens']}},{'x-goog-api-key':key},config)
+        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens'],**({'thinkingConfig':{'thinkingLevel':config.get('thinking_level','LOW')}} if re.match(r'gemini-[3-9]',model) else {})}},{'x-goog-api-key':key},config)
         candidate=data.get('candidates',[{}])[0]
         if candidate.get('finishReason') not in (None,'STOP'): raise ValueError('AI response incomplete: '+str(candidate.get('finishReason')))
         return json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),data.get('usageMetadata',{})

@@ -1,0 +1,37 @@
+# Daily automation
+
+The Daily edition GitHub Actions workflow starts at 07:00 **Europe/Paris**, with daylight-saving handling. GitHub scheduled jobs are best-effort: they may start late, and collection/generation takes additional time. This is not a promise that content is ready at precisely 07:00.
+
+## Pipeline
+
+1. Check for an existing published Paris-date edition; duplicates make no AI requests.
+2. Fetch the approved feeds in backend/config.json concurrently. RSS and Atom date formats are normalized, including EET/EEST. Skip failed feeds, missing dates, future publications and evidence older than seven days. World news must be dated today or yesterday. Full article retrieval is restricted to configured publisher hosts; excerpt-only feeds do not trigger article scraping.
+3. Deduplicate titles/URLs, round-robin publishers and apply a bounded input budget. No single feed can occupy the entire input automatically. Feed membership is not proof of factual neutrality; official and investor claims must remain attributed.
+4. Generate one shared JSON edition using the explicitly configured model. Run an independent evidence-audit pass against the same evidence, correcting/removing unsupported prose. This uses the same provider; it is not an independent external fact-checker and does not prove truth.
+5. Deterministic validation checks structure, exact source IDs/quotes, numeric-token evidence, dates, duplicates, minimum section coverage, regional diversity and vocabulary repetition. A published edition must have world news, startups, trends, career guidance, 5–8 vocabulary entries and exactly two facts. Earnings are optional when there is no suitable primary release. The reader groups these into the five requested sections.
+6. Attach real context photos from a subject-matched, curated licensed library or Wikimedia Commons with machine-readable licensing. No AI-generated image URLs, source-page images of unknown rights, logos, cartoons or illustrations are used. Captions clearly distinguish context photos from the reported event/company. At least three placements across at least two non-vocabulary categories are required. No image bytes are stored in the repository.
+7. Save a draft and immediately publish it with the existing service-only Supabase RPCs. The public website reads only published rows. If generation, audit, photo selection, validation or publication fails, keep the previous published edition with its real date. A previously validated automated draft can resume publication on an explicit rerun without another AI request.
+
+## Content targets and honest failure
+
+Targets: 5–7 globally balanced news stories; about five startup developments in the previous seven dates; 2–3 trends and career insights; 5–8 words; exactly two facts. Sources should span regions and sectors, including beauty/media when supported. Hard minimums permit a smaller but genuinely sourced edition (three world stories, two startups, one trend and one career insight). The workflow never invents stories to satisfy a quota. Missing minimum coverage prevents publication, rather than filling the app with stale or fictional content. Human correction and source review remain important.
+
+## Source configuration and rights
+
+NASA is not in the recurring source list. Sources now include UN News, Global Voices, GOV.UK, UKRI, official monetary-policy sources, primary investor/accelerator announcements, and publisher-provided startup RSS excerpts from Wamda, Tech.eu and EU-Startups. Feed access and terms can change. RSS excerpts are evidence for original attributed factual explanations, not authorization to republish articles or images. Global Voices bylines/licenses and UKRI/GOV.UK attribution are preserved in the reader. UKRI adaptations are non-commercial CC BY-NC-SA; disable that source or obtain permission before monetizing the product. Third-party media is excluded.
+
+## Free-tier budget
+
+Use only an API key/project eligible for the provider's free quota, with billing disabled by the owner. The application cannot determine or enforce the billing status of a provider account. There is no paid fallback, provider switching, additional paid API or per-reader AI call. At most three physical AI requests per workflow run: generation, evidence audit, and a single retry allowance shared between them for temporary 502/503/504 responses. Quota/429 errors do not retry. The workflow duration and input/output sizes are bounded. The selected model's actual availability, region and free quota are controlled by the provider.
+
+## Test and monitoring
+
+Actions → Daily edition → Run workflow → check `test_live`. This uses current feeds, real Gemini generation, the evidence audit, validation and photo lookup, but does not reserve a date or modify public editions. A successful run exports automation-result.json with the validated edition and token metadata, without raw source bodies or secrets. Unit tests cover section completeness, regional diversity, unsupported numbers, duplicate vocabulary, URL safety, feed failure, quota/audit failure and photo attachment.
+
+A successful preview test is not a successful live save/publish test. Existing RPC save/publication was exercised for the first editions. To test those production functions together without changing public data, apply migration 002, then run `python -m backend.automation --test-live --test-persistence` in the editorial environment. The database test uses a subtransaction that rolls back all test rows before returning, so no fabricated public edition is left behind.
+
+Scheduled workflows require an active default branch, GitHub Actions enabled and the configured editorial secrets/variables. Environment approval rules can hold scheduled runs. Public repositories with inactivity may have schedules disabled by GitHub; monitor workflow notifications and re-enable deliberately. Free Supabase projects can pause and quotas can restrict service. These conditions must not be hidden by displaying yesterday's edition as today's.
+
+## Vocabulary library
+
+The reader loads the cumulative vocabulary archive on demand in paginated requests rather than limiting the library to the first 90 editions. Search and category filters are available. Definition, French translation, original example and usage context are displayed, with related terms/common mistakes when supplied. Generation receives recent vocabulary history to discourage unnecessary repetition.

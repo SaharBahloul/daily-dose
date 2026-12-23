@@ -45,6 +45,30 @@ class AutomationTests(unittest.TestCase):
    result,_,usage=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k: {},gen,audit)
   self.assertEqual(calls,['generation','audit']);self.assertEqual(usage['calls'],2)
   self.assertGreaterEqual(usage['photos'],3)
+ def test_numeric_substrings_are_not_evidence(self):
+  e,s=self.fixture()
+  e['sections'][0]['items'][0]['summary']='There were 73 participants.'
+  for source in s:
+   if source['id'] in e['sections'][0]['items'][0]['source_ids']:source['text']='There were 173 participants.'
+  with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_no_retry_on_quota_exhaustion(self):
+  import urllib.error
+  from backend import pipeline
+  pipeline._model_call_count=0
+  err=urllib.error.HTTPError('https://example.org',429,'quota',{},None)
+  with patch('backend.pipeline.request',side_effect=err) as call:
+   with self.assertRaises(urllib.error.HTTPError):pipeline.model_request('https://example.org',{}, {},dict(max_calls=3,max_retries=1))
+   self.assertEqual(call.call_count,1)
+  pipeline._model_call_count=0
+ def test_transient_retry_respects_run_budget(self):
+  import urllib.error
+  from backend import pipeline
+  pipeline._model_call_count=0
+  err=urllib.error.HTTPError('https://example.org',503,'busy',{},None)
+  with patch('backend.pipeline.request',side_effect=[err,{'ok':True},err]),patch('backend.pipeline.time.sleep'):
+   self.assertTrue(pipeline.model_request('https://example.org',{}, {},dict(max_calls=3,max_retries=1)))
+   with self.assertRaises(ValueError):pipeline.model_request('https://example.org',{}, {},dict(max_calls=3,max_retries=1))
+  pipeline._model_call_count=0
  def test_source_failure_does_not_invent_content(self):
   with patch('backend.automation.collect_sources',return_value=[]):
    with self.assertRaises(ValueError):run_pipeline({'max_input_chars':100000},'2026-12-23',datetime.now(ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},lambda *a:None,lambda *a:None)

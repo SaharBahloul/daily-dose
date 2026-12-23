@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 20
     environment: editorial
     env:
+      PYTHONUNBUFFERED: 1
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       AI_API_KEY: ${{ secrets.AI_API_KEY }}

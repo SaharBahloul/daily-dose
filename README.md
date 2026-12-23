@@ -4,8 +4,10 @@
 React/TypeScript/Tailwind reading feed on Cloudflare Pages → Supabase published editions.
 GitHub Actions → permitted RSS → Python filtering/ranking → one configured Gemini/Groq call → validation → draft → human review → shared publication.
 
-## Current status
-Deployment preparation, not a live service. No providers, sources, database or hosting accounts have been provisioned. No live generation has been performed. Seven sections, theme toggle, progress indicator, source links, archive and search are implemented. Accounts and a custom admin dashboard are deferred: Supabase Studio and protected manual workflows provide initial administration. Vocabulary search covers the latest 90 editions; full-history pagination is future work. No AI requests occur in the browser.
+## Automation and status
+The workflow is configured for 07:00 Europe/Paris: broad source retrieval, one shared generation plus an evidence-audit pass, deterministic validation, relevant licensed photos, then automatic publication. No NASA feed, paid fallback or per-reader generation. Failure preserves the dated last successful edition. GitHub scheduling is best-effort; free quotas and source availability apply.
+
+Read [automation and testing details](docs/AUTOMATION.md) for precise quality gates, limitations and the live-test option. The user-facing sections remain World news, Startups, Trends & career choice, Vocabulary and Two Facts of the Day. The vocabulary library searches and filters the cumulative archive. Accounts remain deferred.
 
 ## Local development
 Node 22 and Python 3.12+ recommended.
