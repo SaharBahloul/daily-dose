@@ -112,6 +112,8 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     from backend.schema import with_evidence,resolve_quotes
     response_schema=with_evidence(evidence) if provider=='gemini' else None
     prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
+    if response_schema:
+        prompt+='\nSTRUCTURED OUTPUT FORMAT: Follow the provided JSON schema. sections is an OBJECT with the seven canonical section names as keys, each mapped directly to its article array. Do not output name/items wrappers. Include nonempty evidence_quotes for every article, selecting source_id and quote_index. Do not output a separate source_ids list; Python derives it from those citations. Every headline, summary, category, id and why_it_matters must be nonempty. Other irrelevant string fields can be empty.'
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
     if provider=='groq':
         data=model_request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key},config)

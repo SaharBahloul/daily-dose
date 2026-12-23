@@ -53,6 +53,23 @@ class AutomationTests(unittest.TestCase):
   self.assertIn(e['sections'][0]['items'][0]['evidence_quotes'][0]['quote'],next(x for x in s if x['id']==e['sections'][0]['items'][0]['source_ids'][0])['text'])
   e['sections'][0]['items'][0]['evidence_quotes'][0]['quote_index']=999
   with self.assertRaises(ValueError):resolve_quotes(e,s)
+ def test_fixed_section_map_and_single_citation_representation(self):
+  from backend.schema import with_evidence,resolve_quotes
+  e,s=self.fixture();schema=with_evidence(s)
+  e['sections']={section['name']:section['items'] for section in e['sections']}
+  for articles in e['sections'].values():
+   for a in articles:
+    a['evidence_quotes']=[{'source_id':r,'quote_index':0} for r in a.pop('source_ids')]
+  resolve_quotes(e,s)
+  self.assertEqual(e['sections'][0]['name'],'World Today')
+  a=e['sections'][0]['items'][0]
+  self.assertEqual(a['source_ids'],[q['source_id'] for q in a['evidence_quotes']])
+  self.assertEqual(len(schema['properties']['sections']['required']),7)
+  self.assertEqual(schema['properties']['sections']['properties']['World Today']['items']['properties']['why_it_matters']['minLength'],1)
+ def test_citation_omission_is_rejected(self):
+  from backend.schema import with_evidence,resolve_quotes
+  e,s=self.fixture();with_evidence(s);e['sections'][0]['items'][0]['evidence_quotes']=[]
+  with self.assertRaises(ValueError):resolve_quotes(e,s)
  def test_safe_urls(self):
   self.assertFalse(safe_url('http://example.org'))
   self.assertFalse(safe_url('https://user:pass@example.org'))

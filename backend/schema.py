@@ -26,21 +26,38 @@ def with_evidence(evidence):
         source['quote_candidates']=candidates
         quotes.extend(candidates)
     properties=schema['properties']['sections']['items']['properties']['items']['items']['properties']
-    ids=[s['id'] for s in evidence]
     for source in evidence:
         source['quote_candidates']=(source['quote_candidates']+[source['quote_candidates'][-1]]*8)[:8]
     # Keep the provider grammar small. Membership is checked locally against
     # retrieved evidence; large repeated enums inflate constrained decoding.
-    schema['properties']['sections']['items']['properties']['items']['items']['required']=list(properties)
+    article=schema['properties']['sections']['items']['properties']['items']['items']
+    # One canonical citation representation, rather than two independently
+    # generated lists that can disagree. Python derives source_ids from quotes.
+    properties.pop('source_ids')
+    for field in ['id','category','headline','summary','why_it_matters']:
+        properties[field]={'type':'string','minLength':1}
+    article['required']=list(properties)
+    article['additionalProperties']=False
     # Bounded indices avoid a huge enum of quoted text in the provider schema.
     properties['evidence_quotes']['items']={'type':'object','properties':{'source_id':STR,'quote_index':{'type':'integer','minimum':0,'maximum':7}},'required':['source_id','quote_index']}
+    properties['evidence_quotes']['minItems']=1
+    # Fixed keys prevent omitted/duplicate sections without relying on an
+    # enum in a variable array. The reader still receives its original array.
+    names=EDITION['properties']['sections']['items']['properties']['name']['enum']
+    schema['properties']['sections']={'type':'object','properties':{name:{'type':'array','items':article} for name in names},'required':names,'additionalProperties':False}
     return schema
 
 def resolve_quotes(edition,evidence):
     if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
+    if isinstance(edition.get('sections'),dict):
+        names=EDITION['properties']['sections']['items']['properties']['name']['enum']
+        if set(edition['sections'])!=set(names):raise ValueError('Missing or unknown editorial section')
+        edition['sections']=[{'name':name,'items':edition['sections'][name]} for name in names]
     sources={s['id']:s for s in evidence}
     for section in edition.get('sections',[]):
         for article in section.get('items',[]):
+            if not article.get('evidence_quotes'):raise ValueError('No retrieved citations')
+            article['source_ids']=list(dict.fromkeys(q.get('source_id') for q in article['evidence_quotes']))
             for citation in article.get('evidence_quotes',[]):
                 index=citation.get('quote_index');source=sources.get(citation.get('source_id'))
                 if type(index) is not int or source is None or not 0<=index<len(source.get('quote_candidates',[])):raise ValueError('Invalid retrieved quotation index')
