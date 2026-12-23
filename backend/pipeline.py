@@ -84,7 +84,15 @@ class Database:
     def __init__(self):
         self.url=os.environ['SUPABASE_URL'].rstrip('/')+'/rest/v1/'
         key=os.environ['SUPABASE_SERVICE_ROLE_KEY']; self.headers={'apikey':key,'Authorization':'Bearer '+key}
-    def rpc(self,name,data): return request(self.url+'rpc/'+name,data,self.headers)
+    def rpc(self,name,data):
+        try:return request(self.url+'rpc/'+name,data,self.headers)
+        except urllib.error.HTTPError as exc:
+            try:
+                error=json.loads(exc.read(4096));message=str(error.get('code',''))+': '+str(error.get('message','Database request failed'))
+            except Exception:message='Database request failed'
+            for key in ['SUPABASE_SERVICE_ROLE_KEY','AI_API_KEY']:
+                if os.environ.get(key):message=message.replace(os.environ[key],'[redacted]')
+            raise RuntimeError('Database '+name+' HTTP '+str(exc.code)+' — '+message[:500]) from None
 
 _model_call_count=0
 
