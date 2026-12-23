@@ -5,6 +5,10 @@ on:
       timezone: Europe/Paris
   workflow_dispatch:
     inputs:
+      verify_test_run:
+        description: Optional successful live-test run ID for rollback-only database publication test (migration 002 required)
+        type: string
+        required: false
       test_live:
         description: Test live retrieval, AI audit and photos without changing published content
         type: boolean
@@ -27,6 +31,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: daily-dose-generation
   cancel-in-progress: false
@@ -42,6 +47,7 @@ jobs:
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
+      VERIFY_TEST_RUN: ${{ inputs.verify_test_run }}
       TEST_LIVE: ${{ inputs.test_live }}
       PUBLISH_GLOBAL_REVIEWED: ${{ inputs.publish_global_reviewed }}
       PUBLISH_FIRST_REVIEWED: ${{ inputs.publish_first_reviewed }}
@@ -52,10 +58,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        if: inputs.verify_test_run != ''
+        with:
+          name: edition-review
+          path: review-input
+          run-id: ${{ inputs.verify_test_run }}
+          github-token: ${{ github.token }}
       - name: Retrieve, validate and auto-publish daily edition
         shell: bash
         run: |
-          if [ "$TEST_LIVE" = "true" ]; then
+          if [ -n "$VERIFY_TEST_RUN" ]; then
+            python -m backend.verify_publication review-input/automation-result.json
+          elif [ "$TEST_LIVE" = "true" ]; then
             python -m backend.automation --test-live
           elif [ "$PUBLISH_GLOBAL_REVIEWED" = "true" ]; then
             python -m backend.pipeline --publish-global-reviewed
