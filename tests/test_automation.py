@@ -98,6 +98,8 @@ class AutomationTests(unittest.TestCase):
   self.assertEqual(schema['properties']['sections']['properties']['World Today']['items']['properties']['why_it_matters']['minLength'],1)
   self.assertNotIn('translation',schema['properties']['sections']['properties']['World Today']['items']['properties'])
   self.assertIn('translation',schema['properties']['sections']['properties']['English Vocabulary']['items']['properties'])
+  self.assertEqual(schema['properties']['sections']['properties']['English Vocabulary']['minItems'],5)
+  self.assertEqual(schema['properties']['sections']['properties']['English Vocabulary']['maxItems'],8)
  def test_citation_omission_is_rejected(self):
   from backend.schema import with_evidence,resolve_quotes
   e,s=self.fixture();with_evidence(s);e['sections'][0]['items'][0]['evidence_quotes']=[]

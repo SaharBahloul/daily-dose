@@ -54,7 +54,7 @@ def quality(edition,evidence,day,config,previous=None):
     validate_storage_text(edition)
     validate(edition,evidence,day,config.get('minimum_articles',15))
     counts=[len(s['items']) for s in edition['sections']]
-    if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+str(counts))
+    if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+json.dumps(dict(zip([s['name'] for s in edition['sections']],counts)))+'. Required: World Today 5–7, Startup Radar 4–5, Emerging Trends >=1, Career Intelligence >=1, English Vocabulary 5–8 NEW terms, Two Facts of the Day exactly 2')
     if counts[0]>7 or counts[1]>5:raise ValueError('Editorial quota exceeded')
     sources={s['id']:s for s in evidence};regions=set();world_publishers=set();seen={}
     for section in edition['sections']:
@@ -172,9 +172,9 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
             reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
         try:
             edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
-        except ValueError:
+        except ValueError as final_error:
             Path('artifacts').mkdir(exist_ok=True)
-            Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
+            Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(final_error),'initial_error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
             raise
     except TypeError as exc:
         Path('artifacts').mkdir(exist_ok=True)
