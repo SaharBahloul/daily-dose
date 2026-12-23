@@ -112,7 +112,8 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
     print(('Evidence audit' if extra_prompt else 'Shared edition generation')+' starting with '+model,flush=True)
     if not model or not 1<=config['max_calls']<=3 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most three requests with one transient-error retry')
-    from backend.schema import with_evidence,resolve_quotes
+    from backend.schema import with_evidence,resolve_quotes,prepare_evidence
+    prepare_evidence(evidence)
     response_schema=with_evidence(evidence) if provider=='gemini' else None
     prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
     if response_schema:
@@ -120,7 +121,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
     if provider=='groq':
         data=model_request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key},config)
-        return json.loads(data['choices'][0]['message']['content']),data.get('usage',{})
+        return resolve_quotes(json.loads(data['choices'][0]['message']['content']),evidence),data.get('usage',{})
     if provider=='gemini':
         from backend.schema import EDITION
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')

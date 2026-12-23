@@ -20,12 +20,14 @@ class AutomationTests(unittest.TestCase):
   e,s=self.fixture();e['sections'][1]['items']=[]
   with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
  def test_long_articles_cannot_crowd_out_both_fact_references(self):
-  evidence=[{'id':str(i),'kind':'world','text':'x'*11000} for i in range(2)]+[{'id':'fact'+str(i),'kind':'fact','text':'y'*1600} for i in range(2)]
-  limit=60000+len((ROOT/'backend/prompt.txt').read_text())+12000
+  evidence=[{'id':str(i),'kind':'world','text':'A real news report. '*600} for i in range(2)]+[{'id':'fact'+str(i),'kind':'fact','text':'A historical reference. '*80} for i in range(2)]
+  original=len(evidence[0]['text'])
+  limit=72000+len((ROOT/'backend/prompt.txt').read_text())+14000
   chosen=budget(evidence,{},dict(max_input_chars=limit))
   self.assertEqual(len([s for s in chosen if s['kind']=='fact']),2)
   self.assertTrue(all(len(s['text'])<=3500 for s in chosen))
-  self.assertEqual(len(evidence[0]['text']),11000)
+  self.assertEqual(len(evidence[0]['text']),original)
+  self.assertTrue(all('quote_candidates' in s for s in chosen))
  def test_no_single_region_edition(self):
   e,s=self.fixture()
   for a in e['sections'][0]['items']:a['region']='Europe'
@@ -73,6 +75,8 @@ class AutomationTests(unittest.TestCase):
   self.assertEqual(a['source_ids'],[q['source_id'] for q in a['evidence_quotes']])
   self.assertEqual(len(schema['properties']['sections']['required']),7)
   self.assertEqual(schema['properties']['sections']['properties']['World Today']['items']['properties']['why_it_matters']['minLength'],1)
+  self.assertNotIn('translation',schema['properties']['sections']['properties']['World Today']['items']['properties'])
+  self.assertIn('translation',schema['properties']['sections']['properties']['English Vocabulary']['items']['properties'])
  def test_citation_omission_is_rejected(self):
   from backend.schema import with_evidence,resolve_quotes
   e,s=self.fixture();with_evidence(s);e['sections'][0]['items'][0]['evidence_quotes']=[]

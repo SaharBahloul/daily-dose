@@ -10,10 +10,8 @@ ARTICLE={'type':'object','properties':{
 EDITION={'type':'object','properties':{'edition_date':STR,'sections':{'type':'array','minItems':7,'maxItems':7,'items':{'type':'object','properties':{'name':{'type':'string','enum':['World Today','Startup Radar','Emerging Trends','Career Intelligence','Real Earnings','English Vocabulary','Two Facts of the Day']},'items':{'type':'array','items':ARTICLE}},'required':['name','items']}}},'required':['edition_date','sections']}
 
 
-def with_evidence(evidence):
-    import copy,re
-    schema=copy.deepcopy(EDITION)
-    quotes=[]
+def prepare_evidence(evidence):
+    import re
     for source in evidence:
         candidates=[]
         for sentence in re.split(r'(?<=[.!?])\s+',source['text']):
@@ -23,11 +21,14 @@ def with_evidence(evidence):
             if quote and quote in source['text']:candidates.append(quote)
             if len(candidates)>=8:break
         if not candidates:raise ValueError('Source lacks a usable quote candidate')
-        source['quote_candidates']=candidates
-        quotes.extend(candidates)
+        source['quote_candidates']=(candidates+[candidates[-1]]*8)[:8]
+    return evidence
+
+def with_evidence(evidence):
+    import copy
+    prepare_evidence(evidence)
+    schema=copy.deepcopy(EDITION)
     properties=schema['properties']['sections']['items']['properties']['items']['items']['properties']
-    for source in evidence:
-        source['quote_candidates']=(source['quote_candidates']+[source['quote_candidates'][-1]]*8)[:8]
     # Keep the provider grammar small. Membership is checked locally against
     # retrieved evidence; large repeated enums inflate constrained decoding.
     article=schema['properties']['sections']['items']['properties']['items']['items']
@@ -44,7 +45,12 @@ def with_evidence(evidence):
     # Fixed keys prevent omitted/duplicate sections without relying on an
     # enum in a variable array. The reader still receives its original array.
     names=EDITION['properties']['sections']['items']['properties']['name']['enum']
-    schema['properties']['sections']={'type':'object','properties':{name:{'type':'array','items':article} for name in names},'required':names,'additionalProperties':False}
+    sections={}
+    vocabulary={'term','translation','example','usage_context','synonyms','common_mistake'}
+    for name in names:
+        fields={key:value for key,value in properties.items() if (key not in vocabulary or name=='English Vocabulary') and (key!='region' or name=='World Today') and (key!='photo_query' or name!='English Vocabulary')}
+        sections[name]={'type':'array','items':{'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}}
+    schema['properties']['sections']={'type':'object','properties':sections,'required':names,'additionalProperties':False}
     return schema
 
 def resolve_quotes(edition,evidence):

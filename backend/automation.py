@@ -9,7 +9,7 @@ PARIS=ZoneInfo('Europe/Paris')
 
 def budget(evidence,previous,config):
     # Reserve room for instructions and the correction/audit prompt, not just feed text.
-    remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(previous))-60000
+    remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(previous))-72000
     selected=[]
     # Reserve distinct reference candidates for the two facts; a long article
     # must not crowd the entire reference pool out of a finite model budget.
@@ -19,6 +19,8 @@ def budget(evidence,previous,config):
     for original in ordered:
         row=copy.deepcopy(original)
         row['text']=row['text'][:3500]
+        from backend.schema import prepare_evidence
+        prepare_evidence([row])
         size=len(json.dumps(row))
         if size<=remaining:selected.append(row);remaining-=size
     if not selected:raise ValueError('No evidence within input budget')
