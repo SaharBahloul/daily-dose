@@ -12,6 +12,16 @@ def main():
     if result.get('status')!='validated_test' or edition.get('automation',{}).get('status')!='validated' or edition.get('automation',{}).get('policy_version')!=2 or edition.get('edition_date')!=day:raise ValueError('Only a trusted current-policy, current-day validated test edition can be published')
     age=(datetime.now(ZoneInfo('Europe/Paris'))-datetime.fromisoformat(edition['automation']['generated_at'])).total_seconds()
     if not 0<=age<=21600:raise ValueError('Preview is expired or future-dated; generate a fresh edition')
+    review_path=Path(__file__).parent/'media-review.json'
+    if review_path.exists():
+        review=json.loads(review_path.read_text())
+        if review.get('edition_date')==day:
+            from backend.media_review import apply_review
+            ledger=json.loads(Path('frontend/public/data/history.json').read_text())
+            edition=apply_review(edition,review,request,set(ledger.get('recent_images',{})))
+            result.setdefault('usage',{})['photos']=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
+            result['usage']['reviewed_media']=True
+            print('Applied reviewed photograph corrections; validated text unchanged; no AI calls.')
     validate_storage_text(edition)
     db=Database();rows=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=published_at',headers=db.headers);token=str(uuid.uuid4())
     if rows and rows[0]['published_at']!=result.get('base_publication'):raise ValueError('Published edition changed since preview; no overwrite')

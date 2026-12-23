@@ -97,6 +97,10 @@ def licensed_photo(page,query,request,avoid=None):
     normalized_query=query.casefold().replace('_',' ').replace('-',' ')
     if 'sudan' in normalized_query and 'south sudan' not in normalized_query and 'south sudan' in media:return None
     if 'pioneer helmet' in normalized_query and 'pioneer' not in media:return None
+    if 'portrait' in media:
+        name=page.get('title','').removeprefix('File:').split(',',1)[0].replace('_',' ').casefold()
+        tokens=[t for t in re.findall(r'[a-z]+',name) if len(t)>2 and t not in ('portrait','jpg','jpeg','png','official')]
+        if len(tokens)<2 or not all(t in normalized_query for t in tokens[:2]):return None
     if any(word in media for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing','painting','engraving','lithograph','oil on canvas')):return None
     license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
     if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or len(credit)>1000 or not safe_url(url,('wikimedia.org',)):return None
@@ -190,11 +194,13 @@ def attach_photos(edition,evidence,request,limit=24,used_images=None):
         cache_key=(query,subject)
         if cache_key not in cache:
             calls+=1;cache[cache_key]=None
+            reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
+            if reference:cache[cache_key]=direct_subject_photo(query,subject,request,direct_cache,reference,avoid)
             params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=3,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
             try:
                 data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
                 if isinstance(data,bytes):data=json.loads(data)
-                for p in data.get('query',{}).get('pages',{}).values():
+                for p in ([] if cache[cache_key] else data.get('query',{}).get('pages',{}).values()):
                     photo=licensed_photo(p,subject,request,avoid)
                     if photo:cache[cache_key]=photo;break
             except Exception:pass

@@ -70,6 +70,17 @@ class DeliveryTests(unittest.TestCase):
    page={'title':title,'imageinfo':[{'mime':'image/jpeg','extmetadata':{}}]}
    self.assertIsNone(licensed_photo(page,query,get))
   get.assert_not_called()
+ def test_photo_review_is_bound_to_exact_validated_text(self):
+  from backend.media_review import apply_review,body_digest
+  edition=self.fixture()['payload'];edition['edition_date']='2026-12-23'
+  first=edition['sections'][0]['items'][0]
+  photo={'url':'https://upload.wikimedia.org/wikipedia/commons/a/ab/Subject.jpg','source_url':'https://commons.wikimedia.org/wiki/File:Subject.jpg','credit':'Photographer','caption':'The relevant subject, context view.','license':'CC BY 4.0'}
+  review={'edition_date':edition['edition_date'],'body_digest':body_digest(edition),'photos':{first['id']:photo}}
+  result=apply_review(edition,review,Mock(),set())
+  self.assertEqual(body_digest(result),body_digest(edition));self.assertEqual(result['sections'][0]['items'][0]['image'],photo)
+  bad=copy.deepcopy(edition);bad['sections'][0]['items'][0]['summary']='Changed claim'
+  with self.assertRaises(ValueError):apply_review(bad,review,Mock(),set())
+  with self.assertRaises(ValueError):apply_review(edition,review,Mock(),{photo_id(photo)})
  def test_artifacts_from_pull_requests_or_other_repositories_cannot_publish(self):
   run={'head_repository':{'full_name':'owner/app'},'head_branch':'main','status':'completed','conclusion':'success','path':'.github/workflows/daily-edition.yml','event':'workflow_dispatch'}
   validate_run(run,'owner/app')
