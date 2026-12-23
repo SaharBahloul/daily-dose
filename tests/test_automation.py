@@ -85,6 +85,10 @@ class AutomationTests(unittest.TestCase):
   from backend.pipeline import numeric_tokens
   self.assertIn('1',numeric_tokens('The acquisition is expected in the first quarter of 2027.'))
   self.assertNotIn('2',numeric_tokens('The acquisition is expected in the first quarter of 2027.'))
+ def test_spelled_small_quantities_are_not_new_figures(self):
+  from backend.pipeline import numeric_tokens
+  self.assertIn('6',numeric_tokens('Six healthcare professionals were sentenced.'))
+  self.assertNotIn('7',numeric_tokens('Six healthcare professionals were sentenced.'))
  def test_no_retry_on_quota_exhaustion(self):
   import urllib.error
   from backend import pipeline

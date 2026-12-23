@@ -22,6 +22,9 @@ def numeric_tokens(text):
     # notation without admitting arbitrary numeric substrings or new figures.
     for ordinal,n in [('first','1'),('second','2'),('third','3'),('fourth','4')]:
         text=re.sub(r'\b'+ordinal+r'\s+quarter\b','Q'+n,text,flags=re.I)
+    words='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split()
+    for n,word in enumerate(words):
+        text=re.sub(r'\b'+word+r'\b',str(n),text,flags=re.I)
     return {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',text)}
 
 def validate(edition, evidence, day, minimum=5):
