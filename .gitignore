@@ -1,5 +1,7 @@
 node_modules/
 frontend/dist/
+frontend/.test-build/
+frontend/public/third-party-notices.txt
 .env
 .env.*
 !.env.example

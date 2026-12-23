@@ -64,6 +64,12 @@ class DeliveryTests(unittest.TestCase):
  def test_recent_photo_is_rejected_before_download(self):
   page={'title':'File:Subject.jpg','imageinfo':[{'mime':'image/jpeg','url':'https://upload.wikimedia.org/wikipedia/commons/a/ab/Subject.jpg','descriptionurl':'https://commons.wikimedia.org/wiki/File:Subject.jpg','extmetadata':{'Artist':{'value':'Photographer'},'LicenseShortName':{'value':'CC BY 4.0'},'LicenseUrl':{'value':'https://creativecommons.org/licenses/by/4.0/'}}}]}
   get=Mock();self.assertIsNone(licensed_photo(page,'Subject',get,{'commons:subject.jpg'}));get.assert_not_called()
+ def test_named_subject_and_country_mismatches_are_rejected(self):
+  get=Mock()
+  for title,query in [('File:BentyGrangeHelmSide.jpg','Pioneer Helmet'),('File:South_sudan_refugees.jpg','Sudan displacement')]:
+   page={'title':title,'imageinfo':[{'mime':'image/jpeg','extmetadata':{}}]}
+   self.assertIsNone(licensed_photo(page,query,get))
+  get.assert_not_called()
  def test_artifacts_from_pull_requests_or_other_repositories_cannot_publish(self):
   run={'head_repository':{'full_name':'owner/app'},'head_branch':'main','status':'completed','conclusion':'success','path':'.github/workflows/daily-edition.yml','event':'workflow_dispatch'}
   validate_run(run,'owner/app')

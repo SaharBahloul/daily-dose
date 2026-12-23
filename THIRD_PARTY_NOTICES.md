@@ -22,5 +22,5 @@ override attribution, ShareAlike or noncommercial requirements.
 
 Dependency license texts and notices are generated from installed package
 metadata during frontend builds and distributed as `/third-party-notices.txt`.
-React, React DOM, Supabase JS, Vite and Tailwind carry their own MIT licenses;
+React, React DOM, Vite and Tailwind carry their own MIT licenses;
 TypeScript uses Apache-2.0. The inventory records installed versions.

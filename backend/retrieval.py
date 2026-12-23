@@ -93,7 +93,10 @@ def licensed_photo(page,query,request,avoid=None):
     info=page.get('imageinfo',[{}])[0];m=info.get('extmetadata',{})
     lic=m.get('LicenseShortName',{}).get('value','');url=info.get('thumburl',info.get('url',''));credit=text_only(m.get('Artist',{}).get('value',''))
     if info.get('mime') not in ('image/jpeg','image/png','image/webp'):return None
-    media=(page.get('title','')+' '+m.get('Categories',{}).get('value','')+' '+m.get('ImageDescription',{}).get('value','')).lower()
+    media=(page.get('title','')+' '+m.get('Categories',{}).get('value','')+' '+m.get('ImageDescription',{}).get('value','')).lower().replace('_',' ').replace('-',' ')
+    normalized_query=query.casefold().replace('_',' ').replace('-',' ')
+    if 'sudan' in normalized_query and 'south sudan' not in normalized_query and 'south sudan' in media:return None
+    if 'pioneer helmet' in normalized_query and 'pioneer' not in media:return None
     if any(word in media for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing','painting','engraving','lithograph','oil on canvas')):return None
     license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
     if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or len(credit)>1000 or not safe_url(url,('wikimedia.org',)):return None
@@ -106,7 +109,7 @@ def licensed_photo(page,query,request,avoid=None):
 
 def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=None):
     # Exact subject-page lookup does not use Commons' overloaded search index.
-    topics=[('pioneer helmet','Pioneer_Helmet'),('maradona','Diego_Maradona'),('rubio','Marco_Rubio'),('hellobetter','Psychotherapy'),('mental health','Psychotherapy'),('diabetes','Glucose_meter'),('oviva','Glucose_meter'),('benghazi','Benghazi'),('libya','Benghazi'),('vingroup','Vinhomes_Central_Park'),('vincity','Vinhomes_Central_Park'),('senegal','Central_Bank_of_West_African_States'),('federal reserve','Marriner_S._Eccles_Federal_Reserve_Board_Building'),('high street','High_street'),('boarded-up shops','High_street'),('bird flu','Domestic_turkey'),('solar farm','Photovoltaic_power_station'),('wind farm','Wind_farm')]
+    topics=[('pioneer helmet','Pioneer_Helmet'),('maradona','Diego_Maradona'),('rubio','Marco_Rubio'),('hellobetter','Psychotherapy'),('mental health','Psychotherapy'),('diabetes','Glucose_meter'),('oviva','Glucose_meter'),('benghazi','Benghazi'),('vingroup','Vinhomes_Central_Park'),('vincity','Vinhomes_Central_Park'),('federal reserve','Marriner_S._Eccles_Federal_Reserve_Board_Building'),('high street','High_street'),('boarded-up shops','High_street'),('bird flu','Domestic_turkey'),('solar farm','Photovoltaic_power_station'),('wind farm','Wind_farm')]
     topic=next((title for word,title in topics if word in subject),None)
     candidates=list(dict.fromkeys(([reference_title] if reference_title else [])+([topic] if topic else [])+[query.replace(' ','_')]))
     for title in candidates[:2]:
@@ -127,7 +130,13 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=
                 params=dict(action='query',format='json',titles='|'.join(files),prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
                 data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
                 candidates=[]
-                for page in data.get('query',{}).get('pages',{}).values():
+                pages=list(data.get('query',{}).get('pages',{}).values())
+                rank={name.replace('_',' ').casefold():i for i,name in enumerate(files)}
+                pages.sort(key=lambda page:rank.get(page.get('title','').replace('_',' ').casefold(),999))
+                for page in pages:
+                    if reference_title and page.get('title','').replace('_',' ').casefold()!=files[0].replace('_',' ').casefold():
+                        tokens=[t for t in re.findall(r'[a-z]+',reference_title.casefold()) if len(t)>3]
+                        if tokens and not all(t in page.get('title','').replace('_',' ').casefold() for t in tokens):continue
                     try:
                         photo=licensed_photo(page,summary.get('title',query),request,avoid)
                         if photo:candidates.append(photo)
@@ -142,7 +151,7 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=
                 if photo_id(photo) not in (avoid or set()):return photo
     return None
 
-def openverse_photo(query,request,avoid):
+def openverse_photo(query,request,avoid,subject=None):
     """Independent free image index; licenses are rechecked on Commons itself."""
     params=dict(q=query,source='wikimedia',page_size=8,mature='false')
     data=request('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=12)
@@ -155,7 +164,7 @@ def openverse_photo(query,request,avoid):
     files=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
     for page in files.get('query',{}).get('pages',{}).values():
         try:
-            photo=licensed_photo(page,query,request,avoid)
+            photo=licensed_photo(page,subject or query,request,avoid)
             if photo:return photo
         except Exception:continue
     return None
@@ -186,7 +195,7 @@ def attach_photos(edition,evidence,request,limit=24,used_images=None):
                 data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
                 if isinstance(data,bytes):data=json.loads(data)
                 for p in data.get('query',{}).get('pages',{}).values():
-                    photo=licensed_photo(p,query,request,avoid)
+                    photo=licensed_photo(p,subject,request,avoid)
                     if photo:cache[cache_key]=photo;break
             except Exception:pass
             reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
@@ -194,7 +203,7 @@ def attach_photos(edition,evidence,request,limit=24,used_images=None):
             if not cache[cache_key] and openverse_available:
                 try:
                     if last_openverse:time.sleep(max(0,3.2-(time.monotonic()-last_openverse)))
-                    last_openverse=time.monotonic();cache[cache_key]=openverse_photo(query,request,avoid)
+                    last_openverse=time.monotonic();cache[cache_key]=openverse_photo(query,request,avoid,subject)
                 except Exception as exc:
                     if getattr(exc,'code',None)==429:openverse_available=False
         if cache[cache_key] and photo_id(cache[cache_key]) not in avoid:article['image']=cache[cache_key];avoid.add(photo_id(cache[cache_key]))
