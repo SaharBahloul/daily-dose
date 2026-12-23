@@ -42,3 +42,19 @@ def corroboration_error(article,sources):
         if lead.get('requires_corroboration') and not any(not s.get('requires_corroboration') and publisher_group(s)!=publisher_group(lead) for s in cited):
             return 'Newsletter/social claim needs separately retrieved evidence from another publisher; a post link or search snippet is not corroboration'
     return None
+
+class PublicReferenceLinks(HTMLParser):
+    def __init__(self,allowed):super().__init__(convert_charrefs=True);self.allowed=allowed;self.urls=[]
+    def handle_starttag(self,tag,attrs):
+        from backend.retrieval import safe_url
+        if tag!='a' or len(self.urls)>=4:return
+        url=dict(attrs).get('href','')
+        if not safe_url(url,self.allowed):return
+        p=urllib.parse.urlsplit(url);host=p.hostname
+        if any(host==h or host.endswith('.'+h) for h in ('linkedin.com','x.com','twitter.com','substack.com')):return
+        if any(k.lower() in ('token','access_token','auth','jwt','subscriber_id','email') for k,v in urllib.parse.parse_qsl(p.query)):return
+        clean=urllib.parse.urlunsplit((p.scheme,p.netloc,p.path,p.query,''))
+        if clean not in self.urls:self.urls.append(clean)
+
+def public_reference_links(content,allowed):
+    parser=PublicReferenceLinks(allowed);parser.feed(content);return parser.urls

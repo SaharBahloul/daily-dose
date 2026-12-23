@@ -64,6 +64,21 @@ class PublicPlatformTests(unittest.TestCase):
   self.assertEqual(len(check_review({'reviews':[good]},sources)),1)
   for bad in [{**good,'requires_corroboration':False},{**good,'linkedin_or_x_post_body_verified':True},{**good,'source_id':'invented'}]:
    with self.assertRaises(ValueError):check_review({'reviews':[bad]},sources)
+ def test_newsletter_links_follow_only_allowed_public_reference_hosts(self):
+  from backend.public_platforms import public_reference_links
+  html='<a href="https://arxiv.org/abs/1234.56789">Study</a><a href="https://x.com/Example/status/1234567890123456789">Post</a><a href="https://official.example/report?token=private">Private</a>'
+  self.assertEqual(public_reference_links(html,['arxiv.org','x.com','official.example']),['https://arxiv.org/abs/1234.56789'])
+ def test_old_reference_remains_background_and_cannot_be_current_news(self):
+  html=b'<html><title>A public study</title><meta property="article:published_time" content="2019-01-01T10:00:00Z"><main>'+b'A published research finding with context. '*20+b'</main></html>'
+  get=lambda url,**kw:b'User-agent: *\nAllow: /' if url.endswith('robots.txt') else html
+  now=datetime(2026,12,23,12,tzinfo=timezone.utc)
+  row=page_evidence('https://official.example/report','reference',now,get,['official.example'],{},'Newsletter cited reference')
+  self.assertEqual(row['kind'],'reference');self.assertTrue(row['published_at'].startswith('2019'));self.assertEqual(row['date_kind'],'published')
+  self.assertIsNone(page_evidence('https://official.example/report','world',now,get,['official.example'],{},'test'))
+ def test_challenge_page_is_not_reference_evidence(self):
+  html=b'<html><title>Client Challenge</title><meta name="description" content="'+b'Please authenticate to continue. '*20+b'"></html>'
+  get=lambda url,**kw:b'User-agent: *\nAllow: /' if url.endswith('robots.txt') else html
+  self.assertIsNone(page_evidence('https://official.example/report','reference',datetime.now(timezone.utc),get,['official.example'],{},'test'))
  def test_newsletters_do_not_crowd_out_minimum_reporting_budget(self):
   evidence=[{'id':'weak'+str(i),'kind':'analysis','text':'Newsletter commentary. '*1000} for i in range(8)]
   evidence += [{'id':'world'+str(i),'kind':'world','allowed_current_news':True,'text':'A dated news report. '*15} for i in range(5)]

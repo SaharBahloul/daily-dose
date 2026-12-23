@@ -65,7 +65,7 @@
       "reliability": 1,
       "importance": 0.8,
       "education": 0.9,
-      "max_items": 10
+      "max_items": 20
     },
     {
       "url": "https://www.ukri.org/news/feed/",
@@ -79,7 +79,7 @@
       "education": 0.9,
       "license": "CC BY-NC-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-      "max_items": 8
+      "max_items": 20
     },
     {
       "url": "https://www.ecb.europa.eu/rss/press.html",
@@ -127,7 +127,7 @@
       "reliability": 0.9,
       "importance": 0.8,
       "education": 0.9,
-      "max_items": 8,
+      "max_items": 20,
       "excerpt_only": true
     },
     {
@@ -140,7 +140,7 @@
       "reliability": 0.9,
       "importance": 0.8,
       "education": 0.9,
-      "max_items": 8,
+      "max_items": 20,
       "excerpt_only": true
     },
     {
@@ -153,7 +153,7 @@
       "reliability": 0.9,
       "importance": 0.8,
       "education": 0.9,
-      "max_items": 8,
+      "max_items": 20,
       "excerpt_only": true
     },
     {
@@ -166,7 +166,7 @@
       "reliability": 0.9,
       "importance": 0.8,
       "education": 0.9,
-      "max_items": 8,
+      "max_items": 20,
       "excerpt_only": true
     },
     {
@@ -349,6 +349,17 @@
         "kind": "world",
         "platform": "X"
       }
+    ],
+    "reference_hosts": [
+      "arxiv.org",
+      "anthropic.com",
+      "openai.com",
+      "microsoft.com",
+      "research.google",
+      "wharton.upenn.edu",
+      "mitsloan.mit.edu",
+      "hai.stanford.edu",
+      "stanford.edu"
     ]
   }
 }

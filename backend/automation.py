@@ -16,7 +16,9 @@ def budget(evidence,previous,config):
     # must not crowd the entire reference pool out of a finite model budget.
     references=[r for r in evidence if r.get('kind')=='fact'][:2]
     priority={r['id'] for r in references}
-    reporting=[r for r in evidence if r.get('allowed_current_news')][:5]+[r for r in evidence if r.get('allowed_startup_report')][:4]
+    startup_candidates=[r for r in evidence if r.get('allowed_startup_report')]
+    startup_candidates.sort(key=lambda r:not bool(re.search(r'\b(raises?|raised|secures?|funding|seed|series [a-z]|launches|unveils|acquires|wins|breakthrough)\b',r.get('title',''),re.I)))
+    reporting=[r for r in evidence if r.get('allowed_current_news')][:5]+startup_candidates[:4]
     reporting=[r for r in reporting if r['id'] not in priority]
     priority.update(r['id'] for r in reporting)
     ordered=references+reporting+[r for r in evidence if r['id'] not in priority]
@@ -172,11 +174,11 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
             edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
         except ValueError:
             Path('artifacts').mkdir(exist_ok=True)
-            Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
+            Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
             raise
     except TypeError as exc:
         Path('artifacts').mkdir(exist_ok=True)
-        Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
+        Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
         raise
     edition['automation']['evidence_audit']={'status':'completed','scope':'content, figures, dates, source identity and provenance','source_policy':'public-platforms-v1','same_provider':True}
     print('Content and source audit passed; attaching licensed photographs',flush=True)

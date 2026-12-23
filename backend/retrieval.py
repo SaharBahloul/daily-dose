@@ -45,12 +45,13 @@ def collect_sources(config,now,request):
                 title=text_only(val('title','title'));author=item.findtext('{http://purl.org/dc/elements/1.1/}creator') or val('author','author')
                 if source.get('require_author') and not author:continue
                 content=(val('description','summary') if source.get('excerpt_only') else item.findtext('{http://purl.org/rss/1.0/modules/content/}encoded') or val('description','summary') or val('content','content'))
-                from backend.public_platforms import PAID_MARKERS,referenced_posts
+                from backend.public_platforms import PAID_MARKERS,referenced_posts,public_reference_links
                 newsletter=source.get('adapter')=='substack_public_rss'
                 if newsletter:
                     feed_host=urllib.parse.urlsplit(source['url']).hostname.removeprefix('www.')
                     if urllib.parse.urlsplit(url).hostname.removeprefix('www.')!=feed_host or PAID_MARKERS.search(content) or any(k.lower() in ('token','access_token','auth','jwt','subscriber_id','email') for k,v in urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query)):continue
                 public_refs=referenced_posts(content)
+                references=public_reference_links(content,config.get('discovery',{}).get('reference_hosts',[])) if newsletter else []
                 text=text_only(content)
                 if source.get('excerpt_only') or newsletter:text=text[:1800]
                 # Fetch only a configured publisher's own public article, never arbitrary model-selected URLs.
@@ -63,7 +64,7 @@ def collect_sources(config,now,request):
                         public_refs=(public_refs+referenced_posts(article_html))[:6]
                     except Exception:pass
                 if len(text)<160:continue
-                out.append(dict(source_type='newsletter_analysis' if newsletter else 'publisher',source_scope='public_rss_excerpt' if newsletter else 'retrieved_publisher_evidence',requires_corroboration=newsletter,publisher_group=source.get('publisher_group',''),platform_references=public_refs,id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=source['publisher'],url=url,published_at=date.isoformat(),retrieved_at=now.isoformat(),title=title,text=text[:6500],primary=source.get('primary',False),kind=source.get('kind','world'),author=text_only(author),license=source.get('license',''),license_url=source.get('license_url',''),score=sum(config.get('weights',{}).get(k,w)*source.get(k,.8) for k,w in [('reliability',.25),('importance',.30),('education',.20)])+config.get('weights',{}).get('freshness',.15)*max(0,1-(now-date).total_seconds()/604800)+config.get('weights',{}).get('originality',.10)))
+                out.append(dict(linked_evidence_urls=references,source_type='newsletter_analysis' if newsletter else 'publisher',source_scope='public_rss_excerpt' if newsletter else 'retrieved_publisher_evidence',requires_corroboration=newsletter,publisher_group=source.get('publisher_group',''),platform_references=public_refs,id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=source['publisher'],url=url,published_at=date.isoformat(),retrieved_at=now.isoformat(),title=title,text=text[:6500],primary=source.get('primary',False),kind=source.get('kind','world'),author=text_only(author),license=source.get('license',''),license_url=source.get('license_url',''),score=sum(config.get('weights',{}).get(k,w)*source.get(k,.8) for k,w in [('reliability',.25),('importance',.30),('education',.20)])+config.get('weights',{}).get('freshness',.15)*max(0,1-(now-date).total_seconds()/604800)+config.get('weights',{}).get('originality',.10)))
             return out
         except Exception as exc:
             print('Feed unavailable: '+source['publisher']+' ('+type(exc).__name__+')',file=sys.stderr);return []

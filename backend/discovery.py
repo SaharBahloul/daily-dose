@@ -9,21 +9,27 @@ from backend.retrieval import safe_url,text_only
 USER_AGENT='DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'
 
 class ArticlePage(HTMLParser):
-    def __init__(self):super().__init__(convert_charrefs=True);self.meta={};self.jsonld=[];self._json=False;self._parts=[];self.title='';self._title=False;self.article=False;self.article_parts=[];self.article_links=[];self.skip=0
+    def __init__(self):super().__init__(convert_charrefs=True);self.meta={};self.jsonld=[];self._json=False;self._parts=[];self.title='';self._title=False;self.article=False;self.article_parts=[];self.article_links=[];self.main_parts=[];self.main_links=[];self.main=False;self.skip=0
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=='meta':self.meta[(a.get('property') or a.get('name') or '').lower()]=a.get('content','')
         if tag=='title':self._title=True
         if tag=='article':self.article=True
+        if tag=='main':self.main=True
         if tag=='a' and self.article and not self.skip:
             from backend.public_platforms import social_reference
             ref=social_reference(a.get('href',''))
             if ref and ref not in self.article_links and len(self.article_links)<6:self.article_links.append(ref)
+        if tag=='a' and self.main and not self.skip:
+            from backend.public_platforms import social_reference
+            ref=social_reference(a.get('href',''))
+            if ref and ref not in self.main_links and len(self.main_links)<6:self.main_links.append(ref)
         if tag=='script' and a.get('type')=='application/ld+json':self._json=True;self._parts=[]
         if tag in ('script','style','nav','header','footer','svg'):self.skip+=1
     def handle_endtag(self,tag):
         if tag=='title':self._title=False
         if tag=='article':self.article=False
+        if tag=='main':self.main=False
         if tag=='script' and self._json:
             try:self.jsonld.append(json.loads(''.join(self._parts)))
             except ValueError:pass
@@ -33,6 +39,7 @@ class ArticlePage(HTMLParser):
         if self._json:self._parts.append(data)
         if self._title:self.title+=data
         if self.article and not self.skip:self.article_parts.append(data)
+        if self.main and not self.skip:self.main_parts.append(data)
 
 def objects(value):
     if isinstance(value,dict):
@@ -61,23 +68,25 @@ def page_evidence(url,kind,now,request,allowed_hosts,robots_cache,lead):
         if any(t in page.meta.get('robots','').lower() for t in ('noai','nosnippet','noindex')):return None
         articles=[n for n in nodes if any(x in str(n.get('@type','')) for x in ('Article','NewsArticle','Report'))]
         info=articles[0] if articles else {}
-        stamp=info.get('datePublished') or page.meta.get('article:published_time') or page.meta.get('datepublished')
+        stamp=info.get('datePublished') or page.meta.get('article:published_time') or page.meta.get('datepublished') or page.meta.get('citation_date') or page.meta.get('dc.date')
         date=None
         if stamp:
             try:
-                date=datetime.fromisoformat(str(stamp).replace('Z','+00:00'))
+                date=datetime.fromisoformat((str(stamp).replace('/','-') if re.fullmatch(r'\d{4}/\d{2}/\d{2}',str(stamp)) else str(stamp)).replace('Z','+00:00'))
                 if date.tzinfo is None:date=date.replace(tzinfo=timezone.utc)
             except ValueError:return None
-        if kind!='fact' and (not date or not 0<=(now-date).total_seconds()<=7*86400):return None
+        if date and date>now:return None
+        if kind not in ('fact','reference') and (not date or not 0<=(now-date).total_seconds()<=7*86400):return None
         title=text_only(str(info.get('headline') or page.meta.get('og:title') or page.title))[:300]
+        if title.strip().casefold() in ('client challenge','just a moment...','sign in','log in','access denied','verify you are human'):return None
         description=str(info.get('description') or page.meta.get('description') or page.meta.get('og:description',''))
-        body=text_only(str(info.get('articleBody') or ' '.join(page.article_parts) or description))
+        body=text_only(str(info.get('articleBody') or ' '.join(page.article_parts) or ' '.join(page.main_parts) or description))
         if any(phrase in body.casefold() for phrase in ('subscribe to continue','sign in to continue reading','réservé aux abonnés','subscribe to read the full')):return None
         if len(body)<180:return None
         author=info.get('author',{})
         if isinstance(author,list):author=author[0] if author else {}
         author=author.get('name','') if isinstance(author,dict) else str(author)
-        return dict(source_type='publisher',source_scope='retrieved_publisher_evidence',requires_corroboration=False,platform_references=page.article_links,id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=p.hostname,url=url,title=title,text=(title+'. '+body)[:6000],published_at=(date or now).isoformat(),retrieved_at=now.isoformat(),date_kind='published' if date else 'reference_checked',kind=kind,primary=any(p.hostname.endswith(h) for h in ('gov.uk','europa.eu','federalreserve.gov','ukri.org','si.edu','nasa.gov')),author=author,license='',license_url='',discovered_via=lead,score=.9)
+        return dict(source_type='publisher',source_scope='retrieved_publisher_evidence',requires_corroboration=False,platform_references=page.article_links or page.main_links,id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=p.hostname,url=url,title=title,text=(title+'. '+body)[:6000],published_at=(date or now).isoformat(),retrieved_at=now.isoformat(),date_kind='published' if date else 'reference_checked',kind=kind,primary=any(p.hostname.endswith(h) for h in ('gov.uk','europa.eu','federalreserve.gov','ukri.org','si.edu','nasa.gov')),author=author,license='',license_url='',discovered_via=lead,score=.9)
     except Exception:return None
 
 def hugo_leads(config,now,request):
@@ -122,7 +131,8 @@ def plan_queries(seed,previous,config,model_request,now=None):
 
 def research(seed,now,previous,config,request,model_request):
     settings=config['discovery'];queries,usage=plan_queries(seed,previous,config,model_request,now)
-    leads=hugo_leads(settings,now,request);last=0;searches=0
+    leads=[(url,'reference','Public reference linked by newsletter: '+s['url']) for s in seed if s.get('source_type')=='newsletter_analysis' for url in s.get('linked_evidence_urls',[])][:6]
+    leads+=hugo_leads(settings,now,request);last=0;searches=0
     balanced=[]
     for kind in ('world','startup','fact'):
         first=next((q for q in queries if q['kind']==kind),None)
@@ -152,7 +162,7 @@ def research(seed,now,previous,config,request,model_request):
     for url,kind,provenance in leads:
         if url in seen:continue
         seen.add(url)
-        row=page_evidence(url,kind,now,request,settings['allowed_hosts'],robots,provenance)
+        row=page_evidence(url,kind,now,request,settings['allowed_hosts']+settings.get('reference_hosts',[]),robots,provenance)
         if row:results.append(row)
         if len(seen)-len(seed)>=settings.get('max_pages',12):break
     print('AI-directed research: '+str(searches)+' searches; '+str(len(results))+' original pages accepted',flush=True)
