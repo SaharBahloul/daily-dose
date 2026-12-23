@@ -28,4 +28,4 @@ npm run build
 
 Read [deployment instructions](docs/DEPLOYMENT.md), [architecture](docs/ARCHITECTURE.md), and [editorial operations](docs/OPERATIONS.md).
 
-Code licensing: MIT is proposed, awaiting owner confirmation; see LICENSE. Third-party reporting, feed evidence, libraries and dependencies retain separate rights. No news text is seeded or relicensed by this repository.
+Original application code is licensed under [MIT](LICENSE). Reporting, reference adaptations, photos and dependencies retain their separate rights and credits; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Published editions link directly to their sources and image licenses.
