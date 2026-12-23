@@ -81,6 +81,10 @@ class AutomationTests(unittest.TestCase):
   for source in s:
    if source['id'] in a['source_ids']:source['title']='Impact will last through 2027'
   quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_quarter_abbreviations_preserve_supported_period(self):
+  from backend.pipeline import numeric_tokens
+  self.assertIn('1',numeric_tokens('The acquisition is expected in the first quarter of 2027.'))
+  self.assertNotIn('2',numeric_tokens('The acquisition is expected in the first quarter of 2027.'))
  def test_no_retry_on_quota_exhaustion(self):
   import urllib.error
   from backend import pipeline

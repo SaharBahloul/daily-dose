@@ -17,6 +17,13 @@ def collect(config, now):
     from backend.retrieval import collect_sources
     return collect_sources(config,now,request)
 
+def numeric_tokens(text):
+    # Q1 and “first quarter” express the same period. Normalize that precise
+    # notation without admitting arbitrary numeric substrings or new figures.
+    for ordinal,n in [('first','1'),('second','2'),('third','3'),('fourth','4')]:
+        text=re.sub(r'\b'+ordinal+r'\s+quarter\b','Q'+n,text,flags=re.I)
+    return {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',text)}
+
 def validate(edition, evidence, day, minimum=5):
     if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
     if edition.get('edition_date')!=day: raise ValueError('Wrong edition date')
@@ -53,7 +60,7 @@ def validate(edition, evidence, day, minimum=5):
             # present there merely because a short RSS summary omits it.
             corpus=' '.join(sources[r].get('title','')+' '+sources[r]['text'] for r in refs)
             for number in re.findall(r'\d+(?:[.,]\d+)*',text):
-                if number.replace(',','') not in {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',corpus)}: raise ValueError('Numeric claim '+number+' absent from evidence for '+item['id'])
+                if number.replace(',','') not in numeric_tokens(corpus): raise ValueError('Numeric claim '+number+' absent from evidence for '+item['id'])
     if len(sections[-1]['items'])!=2: raise ValueError('Exactly two sourced facts required')
     if count<minimum: raise ValueError('Insufficient evidence')
     # Structural checks do not prove semantic entailment; publication requires review.
