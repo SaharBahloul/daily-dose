@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from datetime import timedelta
 from html.parser import HTMLParser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 class TextOnly(HTMLParser):
     def __init__(self): super().__init__(convert_charrefs=True); self.parts=[]; self.skip=0
@@ -62,7 +63,7 @@ def collect_sources(config,now,request):
     # Retrieval date is not represented as the historical event/publication date.
     if config.get('include_on_this_day',False):
         try:
-            calendar=now.astimezone(__import__('zoneinfo').ZoneInfo('Europe/Paris')).strftime('%m/%d')
+            calendar=now.astimezone(ZoneInfo('Europe/Paris')).strftime('%m/%d')
             data=request('https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/'+calendar,headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=20)
             if isinstance(data,bytes):data=json.loads(data)
             for entry in data.get('selected',[])[:12]:

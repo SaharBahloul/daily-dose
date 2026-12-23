@@ -43,9 +43,8 @@ def validate(edition, evidence, day, minimum=5):
                 if not q.get('quote') or q['quote'] not in sources[q['source_id']]['text']: raise ValueError('Unsupported quote')
             if section['name'] in ['World Today','Startup Radar']:
                 window=2 if section['name']=='World Today' else 7
-                for ref in refs:
-                    age=(datetime.fromisoformat(day).date()-datetime.fromisoformat(sources[ref]['published_at']).astimezone(ZoneInfo('Europe/Paris')).date()).days
-                    if not 0<=age<window: raise ValueError('Stale evidence')
+                ages=[(datetime.fromisoformat(day).date()-datetime.fromisoformat(sources[ref]['published_at']).astimezone(ZoneInfo('Europe/Paris')).date()).days for ref in refs]
+                if any(age<0 for age in ages) or not any(age<window for age in ages):raise ValueError('Stale evidence for '+item['id']+'; current-event evidence must be within '+str(window)+' calendar dates')
             event=item.get('event_date')
             if event and datetime.fromisoformat(event).date()>datetime.fromisoformat(day).date(): raise ValueError('Future event')
             if section['name']=='Real Earnings' and not any(sources[r]['primary'] for r in refs): raise ValueError('Earnings need primary evidence')

@@ -49,7 +49,7 @@ def quality(edition,evidence,day,config,previous=None):
             if section['name']=='World Today':
                 if a.get('region') not in ['Europe','Africa','Asia','Middle East','North America','Latin America','Global']:raise ValueError('Missing world region')
                 regions.add(a['region']);world_publishers.update(sources[r]['publisher'] for r in a['source_ids'])
-                if not any(sources[r].get('kind')=='world' for r in a['source_ids']):raise ValueError('News lacks world evidence')
+                if not any(sources[r].get('kind')=='world' and 0<=(datetime.fromisoformat(day).date()-datetime.fromisoformat(sources[r]['published_at']).astimezone(PARIS).date()).days<2 for r in a['source_ids']):raise ValueError('News lacks fresh world evidence for '+a['id'])
             if section['name']=='Startup Radar' and not any(sources[r].get('kind') in ['startup','innovation'] for r in a['source_ids']):raise ValueError('Startup lacks startup evidence')
             if section['name']=='English Vocabulary':
                 for f in ['term','translation','example','usage_context']:
@@ -68,7 +68,12 @@ def quality(edition,evidence,day,config,previous=None):
     return edition
 
 def run_pipeline(config,day,now,previous,request,generate,audit):
-    evidence=budget(collect_sources(config,now,request),previous,config)
+    collected=collect_sources(config,now,request)
+    for row in collected:
+        age=(datetime.fromisoformat(day).date()-datetime.fromisoformat(row['published_at']).astimezone(PARIS).date()).days
+        row['allowed_current_news']=row.get('kind')=='world' and 0<=age<2
+        row['allowed_startup_report']=row.get('kind') in ('startup','innovation') and 0<=age<7
+    evidence=budget(collected,previous,config)
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
     print('Retrieved evidence:',json.dumps(kinds),'publishers:',len({e['publisher'] for e in evidence}))
@@ -76,9 +81,22 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     raw,usage1=generate(evidence,day,config,previous)
     # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
+    repair_usage={}
     try:
         edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
-    except ValueError as exc:
+    except ValueError as first_error:
+        from backend import pipeline
+        if pipeline._model_call_count and pipeline._model_call_count<config['max_calls']:
+            print('One bounded correction for: '+str(first_error),flush=True)
+            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Every World Today item MUST cite a source with allowed_current_news=true. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed)
+            reviewed,repair_usage=generate(evidence,day,config,previous,extra_prompt=repair)
+        try:
+            edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
+        except ValueError:
+            Path('artifacts').mkdir(exist_ok=True)
+            Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
+            raise
+    except TypeError as exc:
         Path('artifacts').mkdir(exist_ok=True)
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
         raise
@@ -88,7 +106,11 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
     if photos<3 or photo_sections<2:raise ValueError('Insufficient licensed subject photographs')
     from backend import pipeline
-    usage={'calls':pipeline._model_call_count or 2,'generation':usage1,'evidence_audit':usage2,'photos':photos,'source_counts':kinds}
+    for section in edition['sections']:
+        for article in section['items']:
+            article.pop('evidence_quotes',None)
+            article.pop('photo_query',None)
+    usage={'calls':pipeline._model_call_count or 2,'generation':usage1,'evidence_audit':usage2,'bounded_correction':repair_usage,'photos':photos,'source_counts':kinds}
     return edition,evidence,usage
 
 def main():
