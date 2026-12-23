@@ -27,7 +27,20 @@ def with_evidence(evidence):
         quotes.extend(candidates)
     properties=schema['properties']['sections']['items']['properties']['items']['items']['properties']
     ids=[s['id'] for s in evidence]
+    for source in evidence:
+        source['quote_candidates']=(source['quote_candidates']+[source['quote_candidates'][-1]]*8)[:8]
     properties['source_ids']['items']['enum']=ids
-    properties['evidence_quotes']['items']['properties']['source_id']['enum']=ids
-    properties['evidence_quotes']['items']['properties']['quote']['enum']=list(dict.fromkeys(quotes))
+    # Bounded indices avoid a huge enum of quoted text in the provider schema.
+    properties['evidence_quotes']['items']={'type':'object','properties':{'source_id':{'type':'string','enum':ids},'quote_index':{'type':'integer','minimum':0,'maximum':7}},'required':['source_id','quote_index']}
     return schema
+
+def resolve_quotes(edition,evidence):
+    if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
+    sources={s['id']:s for s in evidence}
+    for section in edition.get('sections',[]):
+        for article in section.get('items',[]):
+            for citation in article.get('evidence_quotes',[]):
+                index=citation.get('quote_index');source=sources.get(citation.get('source_id'))
+                if type(index) is not int or source is None or not 0<=index<len(source.get('quote_candidates',[])):raise ValueError('Invalid retrieved quotation index')
+                citation['quote']=source['quote_candidates'][index]
+    return edition

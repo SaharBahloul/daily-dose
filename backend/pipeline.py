@@ -73,7 +73,16 @@ def model_request(url,data,headers,config):
         _model_call_count+=1
         try:return request(url,data,headers,timeout=config.get('request_timeout_seconds',180))
         except urllib.error.HTTPError as exc:
-            if exc.code not in (502,503,504) or attempt>=config.get('max_retries',0):raise
+            if exc.code not in (502,503,504) or attempt>=config.get('max_retries',0):
+                if exc.code==400:
+                    try:
+                        detail=json.loads(exc.read()).get('error',{}).get('message','')
+                        for key in ['AI_API_KEY','SUPABASE_SERVICE_ROLE_KEY']:
+                            secret=os.environ.get(key,'')
+                            if secret:detail=detail.replace(secret,'[redacted]')
+                        print('AI request validation error: '+detail[:300],file=sys.stderr)
+                    except Exception:pass
+                raise
             print('AI service temporarily unavailable; one bounded retry',file=sys.stderr)
             time.sleep(2)
 
@@ -81,7 +90,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
     print(('Evidence audit' if extra_prompt else 'Shared edition generation')+' starting with '+model,flush=True)
     if not model or not 1<=config['max_calls']<=3 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most three requests with one transient-error retry')
-    from backend.schema import with_evidence
+    from backend.schema import with_evidence,resolve_quotes
     response_schema=with_evidence(evidence) if provider=='gemini' else None
     prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
@@ -96,7 +105,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
         if not isinstance(data,dict):raise ValueError('Invalid provider response object')
         candidate=data.get('candidates',[{}])[0]
         if candidate.get('finishReason') not in (None,'STOP'): raise ValueError('AI response incomplete: '+str(candidate.get('finishReason')))
-        return json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),data.get('usageMetadata',{})
+        return resolve_quotes(json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),evidence),data.get('usageMetadata',{})
     raise ValueError('Unsupported provider; no fallback')
 
 def main():

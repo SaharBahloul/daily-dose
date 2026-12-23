@@ -14,4 +14,4 @@ ALL sections must be grounded in evidence; do not pad for quotas. Exact quotes d
 
 Use the deterministic source flags: every World Today item must cite allowed_current_news=true, and every Startup Radar item must cite allowed_startup_report=true. Older sources can only support background, trends, careers, vocabulary or established facts.
 
-For evidence_quotes, COPY one exact string from that cited source’s quote_candidates list. Do not write, paraphrase or combine quotation text. Each quotation must belong to its own source_id. These are trace excerpts, not a substitute for checking every claim against the full evidence.
+For evidence_quotes, select source_id and quote_index (an integer from 0 to 7) from that source’s quote_candidates list. Python resolves the index to the exact original text. Do not write, paraphrase or combine quotation text. Each quotation index belongs to its own source_id. These are trace excerpts, not a substitute for checking every claim against the full evidence.

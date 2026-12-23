@@ -9,7 +9,7 @@ PARIS=ZoneInfo('Europe/Paris')
 
 def budget(evidence,previous,config):
     # Reserve room for instructions and the correction/audit prompt, not just feed text.
-    remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(previous))-40000
+    remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(previous))-60000
     selected=[]
     for row in evidence:
         size=len(json.dumps(row))

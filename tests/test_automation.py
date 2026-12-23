@@ -43,6 +43,16 @@ class AutomationTests(unittest.TestCase):
    for q in source['quote_candidates']:
     self.assertIn(q,source['text']);self.assertLessEqual(len(q.split()),25)
   self.assertEqual(schema['type'],'object')
+ def test_quote_indices_resolve_only_to_their_own_source(self):
+  from backend.schema import with_evidence,resolve_quotes
+  e,s=self.fixture();with_evidence(s)
+  for section in e['sections']:
+   for a in section['items']:
+    a['evidence_quotes']=[{'source_id':r,'quote_index':0} for r in a['source_ids']]
+  resolve_quotes(e,s)
+  self.assertIn(e['sections'][0]['items'][0]['evidence_quotes'][0]['quote'],next(x for x in s if x['id']==e['sections'][0]['items'][0]['source_ids'][0])['text'])
+  e['sections'][0]['items'][0]['evidence_quotes'][0]['quote_index']=999
+  with self.assertRaises(ValueError):resolve_quotes(e,s)
  def test_safe_urls(self):
   self.assertFalse(safe_url('http://example.org'))
   self.assertFalse(safe_url('https://user:pass@example.org'))

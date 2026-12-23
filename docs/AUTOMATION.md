@@ -41,3 +41,5 @@ Daily facts also retrieve Wikimedia’s On This Day references for the Paris cal
 The configured model was changed explicitly to `gemini-3.1-flash-lite` for lower generation latency using the free quota shown in the owner’s dashboard. This is a fixed environment setting, not a runtime model fallback.
 
 To rerun after a real failed current-day generation, select retry_failed in the manual workflow. This clears only a failed slot, never a published edition or active reservation. A manual retry can consume additional free quota; it remains capped per run and stops on quota errors. Scheduled runs do not silently repeat a failed date in a loop.
+
+Structured generation is constrained to known source IDs and exact short quote candidates extracted from retrieved text. A separate evidence audit remains mandatory. The input budget reserves room for these citation choices and for a complete corrected edition; validation never accepts a paraphrased quotation as an exact source excerpt. Proof excerpts are removed from the public article payload after validation; source references and original explanations remain visible.
