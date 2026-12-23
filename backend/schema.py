@@ -54,6 +54,7 @@ def with_evidence(evidence):
     return schema
 
 def resolve_quotes(edition,evidence):
+    import html
     if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
     if isinstance(edition.get('sections'),dict):
         names=EDITION['properties']['sections']['items']['properties']['name']['enum']
@@ -62,6 +63,8 @@ def resolve_quotes(edition,evidence):
     sources={s['id']:s for s in evidence}
     for section in edition.get('sections',[]):
         for article in section.get('items',[]):
+            for field in ['headline','summary','context','why_it_matters','photo_query','term','translation','example','usage_context','synonyms','common_mistake']:
+                if isinstance(article.get(field),str):article[field]=html.unescape(article[field])
             if not article.get('evidence_quotes'):raise ValueError('No retrieved citations')
             article['source_ids']=list(dict.fromkeys(q.get('source_id') for q in article['evidence_quotes']))
             for citation in article.get('evidence_quotes',[]):
@@ -69,3 +72,12 @@ def resolve_quotes(edition,evidence):
                 if type(index) is not int or source is None or not 0<=index<len(source.get('quote_candidates',[])):raise ValueError('Invalid retrieved quotation index')
                 citation['quote']=source['quote_candidates'][index]
     return edition
+
+def validate_storage_text(value,path='edition'):
+    """Reject invalid PostgreSQL/reader text before calling publication RPCs."""
+    if isinstance(value,str):
+        if any(ord(c)==0 or 0xd800<=ord(c)<=0xdfff or ord(c)==0xfffd for c in value):raise ValueError('Invalid Unicode text at '+path+'; write French accents using named HTML entities, never null characters or surrogate escapes')
+    elif isinstance(value,dict):
+        for key,item in value.items():validate_storage_text(item,path+'.'+str(key))
+    elif isinstance(value,list):
+        for index,item in enumerate(value):validate_storage_text(item,path+'['+str(index)+']')

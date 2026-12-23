@@ -43,6 +43,8 @@ def normalize_sections(edition):
 
 def quality(edition,evidence,day,config,previous=None):
     from backend.pipeline import validate
+    from backend.schema import validate_storage_text
+    validate_storage_text(edition)
     validate(edition,evidence,day,config.get('minimum_articles',15))
     counts=[len(s['items']) for s in edition['sections']]
     if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+str(counts))
@@ -120,6 +122,8 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
             article.pop('evidence_quotes',None)
             article.pop('photo_query',None)
     usage={'calls':pipeline._model_call_count or 2,'generation':usage1,'evidence_audit':usage2,'bounded_correction':repair_usage,'photos':photos,'source_counts':kinds}
+    from backend.schema import validate_storage_text
+    validate_storage_text(edition)
     return edition,evidence,usage
 
 def main():

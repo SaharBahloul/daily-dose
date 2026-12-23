@@ -7,6 +7,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('artifact');args=p.parse_args()
     result=json.loads(Path(args.artifact).read_text());edition=result['edition']
     if edition.get('automation',{}).get('status')!='validated':raise SystemExit('Not a validated live-test artifact')
+    from backend.schema import validate_storage_text
+    validate_storage_text(edition)
     db=Database()
     endpoint=db.url+'editions?select=edition_date,published_at&status=eq.published&order=edition_date.desc'
     before=request(endpoint,headers=db.headers)

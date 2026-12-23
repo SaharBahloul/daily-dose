@@ -89,6 +89,19 @@ class AutomationTests(unittest.TestCase):
   from backend.schema import with_evidence,resolve_quotes
   e,s=self.fixture();with_evidence(s);e['sections'][0]['items'][0]['evidence_quotes']=[]
   with self.assertRaises(ValueError):resolve_quotes(e,s)
+ def test_french_accents_decode_to_valid_database_text(self):
+  from backend.schema import with_evidence,resolve_quotes,validate_storage_text
+  e,s=self.fixture();with_evidence(s)
+  for section in e['sections']:
+   for a in section['items']:a['evidence_quotes']=[{'source_id':r,'quote_index':0} for r in a['source_ids']]
+  e['sections'][5]['items'][0]['translation']='Conformit&eacute;'
+  resolve_quotes(e,s);validate_storage_text(e)
+  self.assertEqual(e['sections'][5]['items'][0]['translation'],'Conformité')
+ def test_invalid_unicode_cannot_pass_storage_validation(self):
+  from backend.schema import validate_storage_text
+  for text in ['Conformit\x00e','bad\ud800','bad\ufffd']:
+   with self.subTest(text=repr(text)):
+    with self.assertRaises(ValueError):validate_storage_text({'translation':text})
  def test_direct_licensed_photo_survives_search_outage(self):
   from backend.retrieval import attach_photos
   a={'headline':'Pioneer Helmet','photo_query':'Pioneer Helmet','source_ids':['s']}

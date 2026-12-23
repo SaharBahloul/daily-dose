@@ -50,6 +50,8 @@ The model input reserves two distinct historical reference candidates and clips 
 
 Input sizing includes the prepared quotation choices. The configured per-request caps are 160,000 input characters and 16,000 output tokens, with space reserved for the subsequent audit/correction draft. Provider token quotas still apply and a quota error stops the run. Section-specific output schemas omit vocabulary-only fields from news articles, reducing wasted output.
 
+French accents can be generated as named HTML entities and are decoded to proper Unicode text. Validation rejects null characters, unpaired surrogates and replacement characters before publishing or testing database persistence. A successful JSON parse alone is not sufficient for PostgreSQL JSONB storage.
+
 Public excerpt-only international feeds also include BBC World, Le Monde International and France 24 English. They are read as discovery/evidence inputs with attribution; full articles, publisher images and paywalled pages are not retrieved or republished. Excerpts may be insufficient to substantiate a comprehensive explanation; generation must omit unsupported detail.
 
 When Commons search is unavailable, photo lookup can use a directly matching Wikipedia subject page and then verify the exact file through Commons image metadata. A small subject/topic mapping supports relevant named subjects, places and equipment. This fallback does not assume Wikipedia's text license applies to its images: each photograph still needs its own accepted license, author, Commons source page and reachable image URL. Paintings, diagrams, logos and other non-photographic results are excluded. Historical and location photographs remain explicitly labelled as context.
