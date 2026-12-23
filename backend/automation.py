@@ -54,7 +54,7 @@ def quality(edition,evidence,day,config,previous=None):
             if section['name']=='English Vocabulary':
                 for f in ['term','translation','example','usage_context']:
                     if not isinstance(a.get(f),str) or not a[f].strip():raise ValueError('Missing vocabulary '+f)
-    if len(regions-{'Global'})<config.get('min_world_regions',3):raise ValueError('Insufficient regional diversity')
+    if len(regions-{'Global'})<config.get('min_world_regions',3):raise ValueError('Insufficient regional diversity: need '+str(config.get('min_world_regions',3))+' distinct named regions, currently '+', '.join(sorted(regions))+'. Global does not count as a named region')
     if previous:
         old_facts={t.casefold() for t in previous.get('fact_headlines',[])}
         if any(a['headline'].casefold() in old_facts for a in edition['sections'][6]['items']):raise ValueError('Repeated fact')

@@ -207,6 +207,32 @@
       "reliability": 0.95,
       "importance": 0.9,
       "education": 0.85
+    },
+    {
+      "url": "https://www.lemonde.fr/en/le-monde-africa/rss_full.xml",
+      "publisher": "Le Monde \u2014 Africa",
+      "kind": "world",
+      "approved": true,
+      "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
+      "excerpt_only": true,
+      "max_items": 8,
+      "primary": false,
+      "reliability": 0.95,
+      "importance": 0.9,
+      "education": 0.85
+    },
+    {
+      "url": "https://www.lemonde.fr/en/americas/rss_full.xml",
+      "publisher": "Le Monde \u2014 Americas",
+      "kind": "world",
+      "approved": true,
+      "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
+      "excerpt_only": true,
+      "max_items": 8,
+      "primary": false,
+      "reliability": 0.95,
+      "importance": 0.9,
+      "education": 0.85
     }
   ],
   "auto_publish": true,
