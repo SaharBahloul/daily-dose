@@ -27,7 +27,7 @@ Set these in production and preview build environments as appropriate. Preview b
 The initial build may show an honest empty state. That is not proof of a functioning content pipeline. Open the assigned HTTPS `pages.dev` address on mobile and desktop and check the developer console, archive, search, anchors, source links, theme and reading progress. Production URL is assigned by Cloudflare, not this documentation. A custom domain is optional; add only a domain you already own or explicitly approve purchasing.
 
 ## 4. AI provider, free quota and sources
-Choose Gemini or Groq and explicitly select a model eligible for your account's free quota. Free eligibility, regional availability, quotas and retention terms can change: verify in the provider dashboard. Do not attach billing or enable paid fallback. The code never changes providers or models automatically. Configure `backend/config.json`; maximum one call per run, no retries by default. Input is bounded in characters (a conservative byte/text budget, not an exact tokenizer count); provider output tokens are bounded. Usage is recorded as returned; monetary cost is not guessed.
+Choose Gemini or Groq and explicitly select a model eligible for your account's free quota. Free eligibility, regional availability, quotas and retention terms can change: verify in the provider dashboard. Do not attach billing or enable paid fallback. The code never changes providers or models automatically. Configure `backend/config.json`; maximum four physical model requests per run, including research planning, generation, audit and a shared correction/transient retry allowance. Input is bounded in characters (a conservative byte/text budget, not an exact tokenizer count); provider output tokens are bounded. Usage is recorded as returned; monetary cost is not guessed.
 
 Add approved feed objects to `sources`, for example this placeholder (not an active source):
 
@@ -52,12 +52,12 @@ Add environment variables:
 Enable Actions. Workflow `.github/workflows/daily-edition.yml` runs at 07:00 Europe/Paris using timezone-aware scheduling, including DST; GitHub may delay or skip scheduled jobs under load. Keep workflows on the default branch. Check GitHub settings if scheduled workflows become inactive. Your computer need not be running. No GitHub PAT is needed by this workflow.
 
 ## 6. Daily automation and first live test
-The daily workflow now runs `backend.automation`: retrieve broad fresh evidence, generate and audit with the selected model, validate dates/figures/coverage, attach licensed photos, save and auto-publish. Start with the **test_live** manual input to test real feeds and the model without changing public content. Inspect the workflow output and automation-result artifact. Publication is refused on failed quality gates or exhausted quota. At most three physical AI requests are permitted; there is no paid fallback.
+The daily workflow now runs `backend.automation`: retrieve broad fresh evidence, generate and audit with the selected model, validate dates/figures/coverage, attach licensed photos, save and auto-publish. Start with the **test_live** manual input to test real feeds and the model without changing public content. Inspect the workflow output and automation-result artifact. Publication is refused on failed quality gates or exhausted quota. At most four physical AI requests are permitted; there is no paid fallback.
 
 See [AUTOMATION.md](AUTOMATION.md) for exact thresholds and remaining limits. Optional migration 002 enables a rolled-back production RPC transaction test. The original manual publish_date option remains for deliberate draft review, but is no longer required for successful scheduled automated editions.
 
 ## 7. Launch and maintenance checklist
-- Complete operator identity/contact and final privacy/terms; confirm the code license.
+- Complete operator identity/contact and final privacy/terms; retain the MIT code license and third-party attribution.
 - Verify public RLS restrictions with actual anon credentials.
 - Test quota failure: provider failure must leave the last published edition intact.
 - Verify concurrent dispatches: only one claim per date is accepted.

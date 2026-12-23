@@ -1,8 +1,8 @@
 # Daily Dose
 *A little wiser, every day.*
 
-React/TypeScript/Tailwind reading feed on Cloudflare Pages → Supabase published editions.
-GitHub Actions → permitted RSS → Python filtering/ranking → one configured Gemini/Groq call → validation → draft → human review → shared publication.
+React/TypeScript reading feed on Cloudflare Pages → public CDN snapshots exported from published Supabase editions.
+GitHub Actions → public feeds and bounded AI-directed discovery → Python filtering/ranking → shared generation and evidence audit → validation → atomic publication → public CDN export.
 
 ## Automation and status
 The workflow is configured for 07:00 Europe/Paris: broad source retrieval, one shared generation plus an evidence-audit pass, deterministic validation, relevant licensed photos, then automatic publication. No NASA feed, paid fallback or per-reader generation. Failure preserves the dated last successful edition. GitHub scheduling is best-effort; free quotas and source availability apply.
