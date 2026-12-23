@@ -1,7 +1,7 @@
 # Deploy using Cloudflare Pages + GitHub
 
 ## 1. Repository and CI
-Use https://github.com/SaharBahloul/daily-dose. Commit these files at repository root. Protect main with pull-request review and require the Checks workflow. Never expose credentials in issues, commits or screenshots. GitHub integration will rebuild the frontend on pushes; it does not run generation for visitors.
+Use https://github.com/SaharBahloul/daily-dose. Commit these files at repository root. Review changes to main and require appropriate checks. Any repository rules must preserve the publishing bot’s ability to push generated public snapshots; verify this before enforcing them. Never expose credentials in issues, commits or screenshots. GitHub integration will rebuild the frontend on pushes; it does not run generation for visitors.
 
 ## 2. Supabase Free project
 Create a project on a suitable free plan; do not enable billing or paid add-ons. In SQL Editor execute `supabase/migrations/001_daily_dose.sql` once against a new database. Review schema before applying to an existing database. Find the project URL, public anon key and server service-role key in project settings.
@@ -19,10 +19,8 @@ In Cloudflare create a **Pages** project and connect the GitHub repository. Auth
 | Build command | npm run build |
 | Output directory | dist |
 | NODE_VERSION | 22 |
-| VITE_SUPABASE_URL | Project URL |
-| VITE_SUPABASE_ANON_KEY | Public anon key only |
 
-Set these in production and preview build environments as appropriate. Preview builds should use a separate test database or the read-only public production key. Vite embeds VITE_ variables in public JavaScript. **Never put AI_API_KEY or SUPABASE_SERVICE_ROLE_KEY here.** Redeploy after changing build variables. Pages uses the committed npm lockfile. `_headers` supplies security headers; `_redirects` supports SPA routes. No Worker, Pages Function or Cloudflare API token is required for Git integration.
+The reader fetches same-origin public snapshots; it needs no Supabase or AI credentials in Pages. Existing public `VITE_SUPABASE_*` variables are legacy and unused. Vite embeds any `VITE_` variables referenced by application code in public JavaScript. **Never put AI_API_KEY or SUPABASE_SERVICE_ROLE_KEY here.** Redeploy after changing build variables. Pages uses the committed npm lockfile. `_headers` supplies security headers; `_redirects` supports SPA routes. No Worker, Pages Function or Cloudflare API token is required for Git integration.
 
 The initial build may show an honest empty state. That is not proof of a functioning content pipeline. Open the assigned HTTPS `pages.dev` address on mobile and desktop and check the developer console, archive, search, anchors, source links, theme and reading progress. Production URL is assigned by Cloudflare, not this documentation. A custom domain is optional; add only a domain you already own or explicitly approve purchasing.
 
@@ -35,10 +33,10 @@ Add approved feed objects to `sources`, for example this placeholder (not an act
 {"url":"https://YOUR_AUTHORIZED_FEED/rss","publisher":"Publisher","approved":true,"permission_note":"Document the applicable permission/terms and review date","primary":true,"reliability":1,"importance":0.8,"education":0.8}
 ```
 
-Inspect each feed's usage terms. Only permitted feed descriptions are sent to the AI; full articles/paywalls are not fetched. Feeds with too little evidence are skipped. A source must include dated evidence; evergreen fact/reference adapters are not implemented, so choose permitted feeds containing adequate fact evidence or extend collection before expecting a complete draft. Exactly two sourced facts are required for successful validation. Geographic diversity and semantic verification still require editorial review.
+Inspect each feed's usage terms. Configured feeds provide evidence; selected permitted public pages may be fetched with destination, robots and paywall checks. Private or paywalled articles are not bypassed. Feeds with too little evidence are skipped. Current news needs publication dates. Wikipedia's on-this-day adapter supplies historical reference candidates with explicit reference-check dates, rather than representing history as current news. Exactly two sourced facts are required for successful validation. Geographic diversity and semantic verification still require editorial review.
 
 ## 5. GitHub Actions configuration
-Create repository environment `editorial`. Where the GitHub plan supports it, require designated reviewers and restrict deployments to main. Only maintainers who can manage secrets/workflows should have access. Environment approval may hold the morning job until approved; this is intentional during quality testing.
+Create repository environment `editorial`. Restrict the environment to deployments from the main branch. Leave manual approval disabled for unattended daily publication. Only maintainers who can manage secrets/workflows should have access. Optional manual approval during testing will hold scheduled publication until someone approves; do not enable it if you expect hands-off morning updates.
 
 Add these environment secrets:
 - SUPABASE_URL
@@ -48,13 +46,14 @@ Add these environment secrets:
 Add environment variables:
 - AI_PROVIDER: `gemini` or `groq`
 - AI_MODEL: explicit eligible model identifier
+- SUPABASE_PUBLIC_KEY: public read-only key used for exporting published rows
 
-Enable Actions. Workflow `.github/workflows/daily-edition.yml` runs at 07:00 Europe/Paris using timezone-aware scheduling, including DST; GitHub may delay or skip scheduled jobs under load. Keep workflows on the default branch. Check GitHub settings if scheduled workflows become inactive. Your computer need not be running. No GitHub PAT is needed by this workflow.
+Enable Actions. Workflow `.github/workflows/daily-edition.yml` runs at 07:00 Europe/Paris, with recovery at 07:30, 08:00 and 09:00, using timezone-aware scheduling including DST; GitHub may delay or skip scheduled jobs under load. Keep workflows on the default branch. Check GitHub settings if scheduled workflows become inactive. Your computer need not be running. No GitHub PAT is needed by this workflow.
 
 ## 6. Daily automation and first live test
 The daily workflow now runs `backend.automation`: retrieve broad fresh evidence, generate and audit with the selected model, validate dates/figures/coverage, attach licensed photos, save and auto-publish. Start with the **test_live** manual input to test real feeds and the model without changing public content. Inspect the workflow output and automation-result artifact. Publication is refused on failed quality gates or exhausted quota. At most four physical AI requests are permitted; there is no paid fallback.
 
-See [AUTOMATION.md](AUTOMATION.md) for exact thresholds and remaining limits. Optional migration 002 enables a rolled-back production RPC transaction test. The original manual publish_date option remains for deliberate draft review, but is no longer required for successful scheduled automated editions.
+See [AUTOMATION.md](AUTOMATION.md) for exact thresholds and remaining limits. Optional migration 002 enables a rolled-back production RPC transaction test; migration 003 enables atomic current-day replacements with private revision backups. Successful publishing runs verify the production index and edition body, and later recovery slots can retry a failed Pages deployment without new AI calls. The original manual publish_date option remains for deliberate draft review, but is no longer required for successful scheduled automated editions.
 
 ## 7. Launch and maintenance checklist
 - Complete operator identity/contact and final privacy/terms; retain the MIT code license and third-party attribution.

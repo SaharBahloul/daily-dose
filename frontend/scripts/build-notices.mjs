@@ -2,7 +2,7 @@ import {readFileSync,readdirSync,existsSync,writeFileSync,mkdirSync} from 'node:
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..');
 const lock=JSON.parse(readFileSync(resolve(root,'package-lock.json'),'utf8'));
-const notices=['Daily Dose — application and dependency licenses',readFileSync(resolve(root,'../LICENSE'),'utf8'),readFileSync(resolve(root,'../THIRD_PARTY_NOTICES.md'),'utf8')];
+const notices=['Daily Dose — application and dependency licenses',readFileSync(resolve(root,'../LICENSE'),'utf8'),readFileSync(resolve(root,'../THIRD_PARTY_NOTICES.md'),'utf8'),readFileSync(resolve(root,'../CONTENT_LICENSES.md'),'utf8')];
 for(const [path,info] of Object.entries(lock.packages||{}).sort()){
  if(!path)continue;
  const directory=resolve(root,path);if(!existsSync(directory))continue;

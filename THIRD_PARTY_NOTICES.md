@@ -15,6 +15,7 @@ override attribution, ShareAlike or noncommercial requirements.
 | Global Voices adaptations | Named author and original article; CC BY 3.0 where supplied by the feed. |
 | UKRI adaptations | Named source; CC BY-NC-SA 4.0 where configured. Noncommercial/ShareAlike conditions remain applicable. |
 | GOV.UK material | Original publication; Open Government Licence where applicable. |
+| Legacy NASA archive photographs | NASA and named photographers; educational/editorial use under the [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). Third-party exceptions and trademark/endorsement restrictions remain applicable. |
 | Wikimedia photographs | Individual file's verified CC BY, CC BY-SA, CC0 or public-domain statement. No blanket license is assumed. |
 | Publisher RSS and discovered reporting | Original factual explanations with direct attribution; publishers retain rights in writing and images. RSS access is not a blanket republication license. |
 | GDELT discovery metadata | Credit: The GDELT Project, https://www.gdeltproject.org/. Publisher articles retain their separate rights. |
