@@ -43,6 +43,10 @@ def build_snapshots(rows,corrections,destination):
             refs={r for a in words['items'] for r in a.get('source_ids',[])}
             years.setdefault(row['edition_date'][:4],[]).append({**row,'payload':{'sections':[words],'sources':[s for s in row['payload']['sources'] if s['id'] in refs]}})
     for year,entries in sorted(years.items(),reverse=True):index['vocabulary'].append({'year':year,'path':write('vocabulary/'+year+'.json',entries,True)})
+    corrections=list(corrections)
+    for row in rows:
+        if row.get('status')=='published':
+            corrections.extend({**c,'edition_date':row['edition_date']} for c in row['payload'].get('editorial_corrections',[]))
     dates={r['edition_date'] for r in public}
     safe_corrections=[{k:v for k,v in c.items() if k in {'edition_date','explanation','source_url','created_at'}} for c in corrections if c.get('edition_date') in dates]
     index['corrections']=write('corrections.json',safe_corrections,True)

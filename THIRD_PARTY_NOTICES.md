@@ -1,6 +1,6 @@
 # Licensing and attribution
 
-Original Daily Dose application code is licensed under [MIT](LICENSE). That
+Original Daily Dose application code is licensed under [MIT](LICENSE). See also [CONTENT_LICENSES.md](CONTENT_LICENSES.md) for the distinction between code and editorial content. That
 grant does not relicense third-party reporting, photographs, trademarks,
 datasets or dependencies. News facts are not claimed as exclusive property.
 

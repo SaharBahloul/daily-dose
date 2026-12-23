@@ -1,0 +1,63 @@
+{
+  "edition_date": "2026-12-23",
+  "expected_published_at": "2026-12-23T15:10:45.50279+00:00",
+  "body_digest": "8664c0f24e3fcb091070083446cfa30f40ccdf92329a662e5fbe4c32a11d73ff",
+  "source_updates": [
+    {
+      "id": "a3aa45ae38ef8846b76c",
+      "fields": {
+        "url": "https://en.wikipedia.org/wiki/2008_Guinean_coup_d%27%C3%A9tat",
+        "title": "2008 Guinean coup d'état"
+      }
+    }
+  ],
+  "edits": [
+    {
+      "id": "guinea-2008-coup",
+      "fields": {
+        "context": "The takeover followed the death of President Lansana Conté. A junta led by Moussa Dadis Camara seized power and announced a plan to govern for two years before a new presidential election.",
+        "why_it_matters": "This is a historical example of a military takeover during a presidential succession. The linked reference describes the coup itself; the general responsibilities of an army do not establish its reasons for taking power."
+      },
+      "reason": "Use the dedicated coup reference and remove an unsupported motive inferred from the general mandate of the armed forces."
+    },
+    {
+      "id": "pioneer-helmet-discovery",
+      "fields": {
+        "context": "Found in an Anglo-Saxon burial near Wollaston, Northamptonshire, in 1997, the helmet dates to the late seventh century and has a boar crest. The reference describes it as one of six surviving Anglo-Saxon helmets, not six boar-crested helmets."
+      },
+      "reason": "Clarify the category counted by the reference rather than implying all six helmets share a boar crest."
+    },
+    {
+      "id": "qilimanjaro-quantum-tech-equity",
+      "fields": {
+        "context": "The announcement follows a €19.6 million Series A first close in October 2026. The latest €4.5 million operation converts existing debt into equity; it is not an entirely new cash investment."
+      },
+      "reason": "Preserve first-close status and distinguish a debt-to-equity conversion from new cash funding."
+    },
+    {
+      "id": "hiring-bias-awareness",
+      "fields": {
+        "why_it_matters": "The reporting highlights how demographic assumptions can distort hiring decisions. It does not establish that a particular interview tactic or disclosure of personal circumstances can prevent discrimination."
+      },
+      "reason": "Remove unsupported advice suggesting candidates can mitigate structural bias through a specific communication tactic."
+    },
+    {
+      "id": "iran-repression-crackdown",
+      "fields": {
+        "context": "Following the November 2025 protests over economic hardship, the mission reports a continuing crackdown involving lethal force and executions, while state entities obstruct investigations into human rights violations."
+      },
+      "reason": "Remove an inaccurate elapsed-time phrase and keep the findings attributed to the UN mission."
+    },
+    {
+      "id": "peru-mudslide-tragedy",
+      "fields": {
+        "why_it_matters": "The disaster highlights the danger of severe rainfall for communities in mountainous areas and the importance of timely emergency response."
+      },
+      "reason": "Avoid attributing this individual weather event to human-caused climate change without event-specific evidence."
+    }
+  ],
+  "notice": {
+    "explanation": "A source review clarified the Guinea coup reference, helmet count, funding-round status and protest chronology, and removed unsupported explanations about hiring advice and climate causation. The prior revision is retained.",
+    "source_url": "https://github.com/SaharBahloul/daily-dose/blob/main/backend/editorial-review.json"
+  }
+}
