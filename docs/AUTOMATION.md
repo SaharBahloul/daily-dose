@@ -2,6 +2,14 @@
 
 The Daily edition GitHub Actions workflow starts at 07:00 **Europe/Paris**, with daylight-saving handling. GitHub scheduled jobs are best-effort: they may start late, and collection/generation takes additional time. This is not a promise that content is ready at precisely 07:00.
 
+## Verified on 23 December 2026
+
+- [Live retrieval/generation/photo test](https://github.com/SaharBahloul/daily-dose/actions/runs/51304754844) passed: 21 items across the five reader sections, seven licensed photographs, eight cited publishers, four world regions and two AI requests. It produced a validated preview; it did not replace an existing public edition.
+- [Database publication transaction test](https://github.com/SaharBahloul/daily-dose/actions/runs/51305082219) passed with that validated payload: actual claim, save and publish functions succeeded, all test writes rolled back, and the published edition list remained unchanged. No AI requests were made by this test.
+- [Duplicate-day check](https://github.com/SaharBahloul/daily-dose/actions/runs/51302795180) skipped the existing published date with no AI requests. [CI](https://github.com/SaharBahloul/daily-dose/actions/runs/51304745611) passed 39 Python tests and the frontend build.
+
+These checks establish the tested pipeline path, not exhaustive internet coverage or a guarantee of error-free reporting. The configured source, quota and scheduling limitations below still apply. No paid service or paid fallback was activated.
+
 ## Pipeline
 
 1. Check for an existing published Paris-date edition; duplicates make no AI requests.
