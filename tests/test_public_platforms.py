@@ -56,9 +56,9 @@ class PublicPlatformTests(unittest.TestCase):
  def test_ai_scope_review_cannot_claim_unread_post_verification(self):
   from backend.verify_public_sources import check_review
   sources=[{'id':'newsletter','requires_corroboration':True}]
-  good={'source_id':'newsletter','requires_corroboration':True,'post_content_independently_verified':False,'reason':'Attributed commentary requires separately retrieved supporting evidence.'}
+  good={'source_id':'newsletter','requires_corroboration':True,'linkedin_or_x_post_body_verified':False,'reason':'Attributed commentary requires separately retrieved supporting evidence.'}
   self.assertEqual(len(check_review({'reviews':[good]},sources)),1)
-  for bad in [{**good,'requires_corroboration':False},{**good,'post_content_independently_verified':True},{**good,'source_id':'invented'}]:
+  for bad in [{**good,'requires_corroboration':False},{**good,'linkedin_or_x_post_body_verified':True},{**good,'source_id':'invented'}]:
    with self.assertRaises(ValueError):check_review({'reviews':[bad]},sources)
  def test_newsletters_do_not_crowd_out_minimum_reporting_budget(self):
   evidence=[{'id':'weak'+str(i),'kind':'analysis','text':'Newsletter commentary. '*1000} for i in range(8)]

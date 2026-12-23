@@ -154,7 +154,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
     raw,usage1=generate(evidence,day,config,previous)
     raw,discarded=supported_draft(raw,evidence,day,previous)
     if discarded:raw['_validation_notes']=discarded
-    # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
+    # Always perform a separate evidence-audit pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
     reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
     repair_usage={}
@@ -218,7 +218,7 @@ def main():
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):
-        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Review publisher identity, author, publication date, source scope, sponsorship and whether the evidence is primary reporting or analysis. Newsletters marked requires_corroboration cannot support a claim alone; another retrieved publisher must actually support that claim. platform_references are public links reported by the cited publisher, not post contents independently retrieved or verified. Do not infer credibility from follower counts or verification badges, and do not claim access to private, paid or unread material. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
+        extra='EVIDENCE AUDIT: Check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Review publisher identity, author, publication date, source scope, sponsorship and whether the evidence is primary reporting or analysis. Newsletters marked requires_corroboration cannot support a claim alone; another retrieved publisher must actually support that claim. platform_references are public links reported by the cited publisher, not post contents independently retrieved or verified. Do not infer credibility from follower counts or verification badges, and do not claim access to private, paid or unread material. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
         return generate(evidence,day,config,previous,extra_prompt=extra)
     try:
         research_fn=None
@@ -232,7 +232,7 @@ def main():
         result={'status':'validated_test' if args.test_live else 'validated_candidate','base_publication':current['published_at'] if current else None,'edition':edition,'usage':usage}
         Path('artifacts/automation-result.json').write_text(json.dumps(result,indent=2))
         if args.test_live:
-            print('LIVE TEST PASSED: fresh retrieval → Gemini → independent evidence audit → deterministic validation → licensed photos')
+            print('LIVE TEST PASSED: fresh retrieval → Gemini → separate content/source audit → deterministic validation → licensed photos')
             if args.test_persistence:
                 # A rolled-back transaction checks the actual production save/publish RPCs without changing public content.
                 print('Persistence test requires installed test_automation_transaction RPC')
