@@ -11,13 +11,14 @@ def request(url, data=None, headers=None, method=None, timeout=45):
     with urllib.request.urlopen(req,timeout=timeout) as response:
         raw=response.read(2_000_001)
         if len(raw)>2_000_000: raise ValueError('Response too large')
-        return json.loads(raw) if 'json' in response.headers.get('Content-Type','') else raw
+        return json.loads(raw) if raw and ('json' in response.headers.get('Content-Type','') or raw.lstrip()[:1] in (b'{',b'[')) else raw
 
 def collect(config, now):
     from backend.retrieval import collect_sources
     return collect_sources(config,now,request)
 
 def validate(edition, evidence, day, minimum=5):
+    if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
     if edition.get('edition_date')!=day: raise ValueError('Wrong edition date')
     sections=edition.get('sections',[])
     if [s.get('name') for s in sections]!=SECTIONS: raise ValueError('Section order')
@@ -87,8 +88,11 @@ def generate(evidence,day,config,previous,extra_prompt=""):
         data=model_request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key},config)
         return json.loads(data['choices'][0]['message']['content']),data.get('usage',{})
     if provider=='gemini':
+        from backend.schema import EDITION
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
-        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':config['max_output_tokens'],**({'thinkingConfig':{'thinkingLevel':config.get('thinking_level','LOW')}} if re.match(r'gemini-[3-9]',model) else {})}},{'x-goog-api-key':key},config)
+        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':EDITION,'maxOutputTokens':config['max_output_tokens'],**({'thinkingConfig':{'thinkingLevel':config.get('thinking_level','LOW')}} if re.match(r'gemini-[3-9]',model) else {})}},{'x-goog-api-key':key},config)
+        if isinstance(data,(bytes,str)):data=json.loads(data)
+        if not isinstance(data,dict):raise ValueError('Invalid provider response object')
         candidate=data.get('candidates',[{}])[0]
         if candidate.get('finishReason') not in (None,'STOP'): raise ValueError('AI response incomplete: '+str(candidate.get('finishReason')))
         return json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),data.get('usageMetadata',{})

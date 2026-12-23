@@ -51,7 +51,7 @@ def collect_sources(config,now,request):
                         text=text_only(page.decode('utf-8',errors='replace'))[:12000]
                     except Exception:pass
                 if len(text)<160:continue
-                out.append(dict(id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=source['publisher'],url=url,published_at=date.isoformat(),retrieved_at=now.isoformat(),title=title,text=text[:6500],primary=source.get('primary',False),kind=source.get('kind','world'),author=text_only(author),license=source.get('license',''),license_url=source.get('license_url',''),score=source.get('reliability',1)+max(0,1-(now-date).total_seconds()/604800)))
+                out.append(dict(id=hashlib.sha256(url.encode()).hexdigest()[:20],publisher=source['publisher'],url=url,published_at=date.isoformat(),retrieved_at=now.isoformat(),title=title,text=text[:6500],primary=source.get('primary',False),kind=source.get('kind','world'),author=text_only(author),license=source.get('license',''),license_url=source.get('license_url',''),score=sum(config.get('weights',{}).get(k,w)*source.get(k,.8) for k,w in [('reliability',.25),('importance',.30),('education',.20)])+config.get('weights',{}).get('freshness',.15)*max(0,1-(now-date).total_seconds()/604800)+config.get('weights',{}).get('originality',.10)))
             return out
         except Exception as exc:
             print('Feed unavailable: '+source['publisher']+' ('+type(exc).__name__+')',file=sys.stderr);return []

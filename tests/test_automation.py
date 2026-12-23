@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
-from backend.automation import budget,quality,run_pipeline
+from backend.automation import budget,quality,run_pipeline,normalize_sections
 from backend.retrieval import safe_url,text_only,attach_photos
 ROOT=Path(__file__).resolve().parents[1]
 class AutomationTests(unittest.TestCase):
@@ -29,6 +29,13 @@ class AutomationTests(unittest.TestCase):
  def test_quotes_and_numbers_still_validated(self):
   e,s=self.fixture();e['sections'][0]['items'][0]['summary']='A false statistic of 9999999 people.'
   with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_section_order_can_be_normalized_without_new_content(self):
+  e,_=self.fixture();e['sections'].reverse();normalized=normalize_sections(e)
+  self.assertEqual(normalized['sections'][0]['name'],'World Today')
+  self.assertEqual(len(normalized['sections'][0]['items']),5)
+ def test_unknown_sections_are_not_silently_accepted(self):
+  e,_=self.fixture();e['sections'][0]['name']='Made up'
+  with self.assertRaises(ValueError):normalize_sections(e)
  def test_safe_urls(self):
   self.assertFalse(safe_url('http://example.org'))
   self.assertFalse(safe_url('https://user:pass@example.org'))

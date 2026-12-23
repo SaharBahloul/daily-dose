@@ -17,6 +17,21 @@ def budget(evidence,previous,config):
     if not selected:raise ValueError('No evidence within input budget')
     return selected
 
+def normalize_sections(edition):
+    from backend.pipeline import SECTIONS
+    if not isinstance(edition,dict) or not isinstance(edition.get('sections'),list):raise ValueError('Invalid edition structure')
+    aliases={'World news':'World Today','World News':'World Today','Startups':'Startup Radar','Vocabulary':'English Vocabulary'}
+    mapped={}
+    for section in edition['sections']:
+        name=aliases.get(section.get('name'),section.get('name'))
+        if name not in SECTIONS or name in mapped:raise ValueError('Unknown or duplicate editorial section')
+        mapped[name]={**section,'name':name}
+    # Earnings are optional in the five-section reader; no facts are invented here.
+    mapped.setdefault('Real Earnings',{'name':'Real Earnings','items':[]})
+    if set(mapped)!=set(SECTIONS):raise ValueError('Missing required editorial section')
+    edition['sections']=[mapped[name] for name in SECTIONS]
+    return edition
+
 def quality(edition,evidence,day,config,previous=None):
     from backend.pipeline import validate
     validate(edition,evidence,day,config.get('minimum_articles',15))
@@ -62,10 +77,10 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
     try:
-        edition=quality(reviewed,evidence,day,config,previous)
+        edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
     except ValueError as exc:
         Path('artifacts').mkdir(exist_ok=True)
-        Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in reviewed.get('sections',[])},'source_count':len(evidence)},indent=2))
+        Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
         raise
     print('Content validation passed; attaching licensed photographs',flush=True)
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',12))
@@ -116,6 +131,9 @@ def main():
         if not published:raise ValueError('Publication not visible after saving')
         print('AUTO-PUBLISHED '+day+' — all five reader sections validated; '+str(usage['photos'])+' photos')
     except Exception as exc:
+        import traceback
+        frames=traceback.extract_tb(exc.__traceback__)
+        print('Failure locations: '+', '.join(Path(f.filename).name+':'+str(f.lineno)+' '+f.name for f in frames[-4:]),file=sys.stderr)
         if claimed:
             try:db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__+': '+(str(exc)[:160] if isinstance(exc,ValueError) else 'request failed')})
             except Exception:pass
