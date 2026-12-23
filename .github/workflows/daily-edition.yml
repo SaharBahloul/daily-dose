@@ -5,6 +5,10 @@ on:
       timezone: Europe/Paris
   workflow_dispatch:
     inputs:
+      retry_failed:
+        description: Explicitly retry a failed current-day generation slot
+        type: boolean
+        default: false
       verify_test_run:
         description: Optional successful live-test run ID for rollback-only database publication test (migration 002 required)
         type: string
@@ -47,6 +51,7 @@ jobs:
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
+      RETRY_FAILED: ${{ inputs.retry_failed }}
       VERIFY_TEST_RUN: ${{ inputs.verify_test_run }}
       TEST_LIVE: ${{ inputs.test_live }}
       PUBLISH_GLOBAL_REVIEWED: ${{ inputs.publish_global_reviewed }}
@@ -80,6 +85,8 @@ jobs:
             python -m backend.pipeline --collect-only
           elif [ -n "$PUBLISH_DATE" ]; then
             python -m backend.pipeline --publish "$PUBLISH_DATE"
+          elif [ "$RETRY_FAILED" = "true" ]; then
+            python -m backend.automation --retry-failed
           else
             python -m backend.automation
           fi

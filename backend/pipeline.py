@@ -40,7 +40,7 @@ def validate(edition, evidence, day, minimum=5):
             quotes=item.get('evidence_quotes',[])
             if not quotes or set(refs)!={q.get('source_id') for q in quotes}: raise ValueError('Evidence missing')
             for q in quotes:
-                if not q.get('quote') or q['quote'] not in sources[q['source_id']]['text']: raise ValueError('Unsupported quote')
+                if not q.get('quote') or q['quote'] not in sources[q['source_id']]['text']: raise ValueError('Unsupported quote for '+item['id']+' from '+q.get('source_id','unknown'))
             if section['name'] in ['World Today','Startup Radar']:
                 window=2 if section['name']=='World Today' else 7
                 ages=[(datetime.fromisoformat(day).date()-datetime.fromisoformat(sources[ref]['published_at']).astimezone(ZoneInfo('Europe/Paris')).date()).days for ref in refs]
@@ -81,6 +81,8 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
     print(('Evidence audit' if extra_prompt else 'Shared edition generation')+' starting with '+model,flush=True)
     if not model or not 1<=config['max_calls']<=3 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most three requests with one transient-error retry')
+    from backend.schema import with_evidence
+    response_schema=with_evidence(evidence) if provider=='gemini' else None
     prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
     if provider=='groq':
@@ -89,7 +91,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     if provider=='gemini':
         from backend.schema import EDITION
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
-        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':EDITION,'maxOutputTokens':config['max_output_tokens'],**({'thinkingConfig':{'thinkingLevel':config.get('thinking_level','LOW')}} if re.match(r'gemini-[3-9]',model) else {})}},{'x-goog-api-key':key},config)
+        data=model_request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':response_schema,'maxOutputTokens':config['max_output_tokens'],**({'thinkingConfig':{'thinkingLevel':config.get('thinking_level','LOW')}} if re.match(r'gemini-[3-9]',model) else {})}},{'x-goog-api-key':key},config)
         if isinstance(data,(bytes,str)):data=json.loads(data)
         if not isinstance(data,dict):raise ValueError('Invalid provider response object')
         candidate=data.get('candidates',[{}])[0]

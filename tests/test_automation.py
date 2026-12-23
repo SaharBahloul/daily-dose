@@ -36,6 +36,13 @@ class AutomationTests(unittest.TestCase):
  def test_unknown_sections_are_not_silently_accepted(self):
   e,_=self.fixture();e['sections'][0]['name']='Made up'
   with self.assertRaises(ValueError):normalize_sections(e)
+ def test_quote_choices_are_exact_bounded_source_excerpts(self):
+  from backend.schema import with_evidence
+  e,s=self.fixture();schema=with_evidence(s)
+  for source in s:
+   for q in source['quote_candidates']:
+    self.assertIn(q,source['text']);self.assertLessEqual(len(q.split()),25)
+  self.assertEqual(schema['type'],'object')
  def test_safe_urls(self):
   self.assertFalse(safe_url('http://example.org'))
   self.assertFalse(safe_url('https://user:pass@example.org'))

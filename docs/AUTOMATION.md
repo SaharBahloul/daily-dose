@@ -22,7 +22,7 @@ NASA is not in the recurring source list. Sources now include UN News, Global Vo
 
 ## Free-tier budget
 
-Use only an API key/project eligible for the provider's free quota, with billing disabled by the owner. The application cannot determine or enforce the billing status of a provider account. There is no paid fallback, provider switching, additional paid API or per-reader AI call. At most three physical AI requests per workflow run: generation, evidence audit, and a single retry allowance shared between them for temporary 502/503/504 responses. Quota/429 errors do not retry. The workflow duration and input/output sizes are bounded. The selected model's actual availability, region and free quota are controlled by the provider.
+Use only an API key/project eligible for the provider's free quota, with billing disabled by the owner. The application cannot determine or enforce the billing status of a provider account. There is no paid fallback, provider switching, additional paid API or per-reader AI call. At most three physical AI requests per workflow run: generation, evidence audit, and one shared allowance for either a deterministic-error correction or a temporary 502/503/504 retry. Quota/429 errors do not retry. The workflow duration and input/output sizes are bounded. The selected model's actual availability, region and free quota are controlled by the provider.
 
 ## Test and monitoring
 
@@ -39,3 +39,5 @@ The reader loads the cumulative vocabulary archive on demand in paginated reques
 Daily facts also retrieve Wikimedia’s On This Day references for the Paris calendar date, with Wikipedia contributor and CC BY-SA attribution. These are secondary historical references, not breaking news or primary museum records. The retrieval date is labelled reference_checked and does not replace the event’s historical year. This broadens history, culture, architecture and science coverage without implying access to every fact on the internet.
 
 The configured model was changed explicitly to `gemini-3.1-flash-lite` for lower generation latency using the free quota shown in the owner’s dashboard. This is a fixed environment setting, not a runtime model fallback.
+
+To rerun after a real failed current-day generation, select retry_failed in the manual workflow. This clears only a failed slot, never a published edition or active reservation. A manual retry can consume additional free quota; it remains capped per run and stops on quota errors. Scheduled runs do not silently repeat a failed date in a loop.

@@ -115,13 +115,15 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
 
 def main():
     from backend.pipeline import Database,request,generate
-    parser=argparse.ArgumentParser();parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');args=parser.parse_args()
     config=json.loads((ROOT/'config.json').read_text());now=datetime.now(PARIS);day=now.date().isoformat();db=Database();token=str(uuid.uuid4())
     rows=request(db.url+'editions?select=edition_date,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
     previous={'headlines':[a['headline'] for row in rows[:7] for s in row['payload']['sections'] for a in s['items']], 'fact_headlines':[a['headline'] for row in rows for s in row['payload']['sections'] if s['name']=='Two Facts of the Day' for a in s['items']], 'terms':[a.get('term','') for row in rows for s in row['payload']['sections'] if s['name']=='English Vocabulary' for a in s['items']]}
     if not args.test_live and any(r['edition_date']==day for r in rows):
         print('Already published for '+day+'; duplicate run makes no AI calls');return
     claimed=False
+    if args.retry_failed and not args.test_live:
+        request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')
     if not args.test_live:
         if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
