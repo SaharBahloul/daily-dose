@@ -6,7 +6,7 @@ from backend.retries import recover_retry_slot,LEASE_MINUTES
 
 def main():
     db=Database();now=datetime.now(timezone.utc);owned=[]
-    # Far-future test dates cannot be today's edition. POST cannot replace an
+    # Far-future test dates cannot be today's edition. The claim RPC cannot replace an
     # existing row; cleanup always filters by our unique ownership token.
     day=(date(2100,1,1)+timedelta(days=secrets.randbelow(36500))).isoformat()
     if request(db.url+'editions?edition_date=eq.'+day+'&select=edition_date',headers=db.headers):raise ValueError('Test date is occupied')
@@ -14,10 +14,12 @@ def main():
     token=str(uuid.uuid4())
     try:
         owned.append(token)
-        request(db.url+'generation_logs',{'edition_date':day,'token':token,'status':'running','started_at':now.isoformat()},headers=db.headers,method='POST')
+        if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):raise ValueError('Private test date is already reserved')
         if recover_retry_slot(db,day,now,request):raise ValueError('Active reservation was incorrectly cleared')
-        request(db.url+'generation_logs?edition_date=eq.'+day+'&token=eq.'+token,{'started_at':(now-timedelta(minutes=LEASE_MINUTES+1)).isoformat()},headers=db.headers,method='PATCH')
-        if not recover_retry_slot(db,day,now,request):raise ValueError('Expired reservation was not recovered')
+        # Advance only this private test's injected clock. Production always
+        # supplies the actual clock; no server timestamps or permissions change.
+        expired_clock=datetime.now(timezone.utc)+timedelta(minutes=LEASE_MINUTES+1)
+        if not recover_retry_slot(db,day,expired_clock,request):raise ValueError('Expired reservation was not recovered')
         for i in range(2):
             token=str(uuid.uuid4());owned.append(token)
             if not db.rpc('claim_generation',{'p_day':day,'p_token':token}):raise ValueError('Retry did not acquire fresh reservation')
