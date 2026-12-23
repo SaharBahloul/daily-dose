@@ -111,7 +111,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',12))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
-    if photos<3 or photo_sections<2:raise ValueError('Insufficient licensed subject photographs')
+    if photos<3 or photo_sections<2:raise ValueError('Insufficient licensed subject photographs: '+str(photos)+' placements across '+str(photo_sections)+' sections')
     from backend import pipeline
     for section in edition['sections']:
         for article in section['items']:

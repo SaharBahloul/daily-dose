@@ -98,11 +98,11 @@ def licensed_photo(page,query,request):
     request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
     return dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. Not a photograph of the reported event or company.',credit=credit[:250],source_url=info['descriptionurl'],license=lic,license_url=license_url)
 
-def direct_subject_photo(query,subject,request,cache):
+def direct_subject_photo(query,subject,request,cache,reference_title=None):
     # Exact subject-page lookup does not use Commons' overloaded search index.
     topics=[('pioneer helmet','Pioneer_Helmet'),('maradona','Diego_Maradona'),('rubio','Marco_Rubio'),('hellobetter','Psychotherapy'),('mental health','Psychotherapy'),('diabetes','Glucose_meter'),('oviva','Glucose_meter'),('benghazi','Benghazi'),('libya','Benghazi'),('vingroup','Vinhomes_Central_Park'),('vincity','Vinhomes_Central_Park'),('senegal','Central_Bank_of_West_African_States'),('federal reserve','Marriner_S._Eccles_Federal_Reserve_Board_Building'),('high street','High_street'),('boarded-up shops','High_street'),('bird flu','Domestic_turkey'),('solar farm','Photovoltaic_power_station'),('wind farm','Wind_farm')]
     topic=next((title for word,title in topics if word in subject),None)
-    candidates=list(dict.fromkeys([query.replace(' ','_')]+([topic] if topic else [])))
+    candidates=list(dict.fromkeys(([reference_title] if reference_title else [])+([topic] if topic else [])+[query.replace(' ','_')]))
     for title in candidates[:2]:
         if title not in cache:
             cache[title]=None
@@ -125,26 +125,28 @@ def attach_photos(edition,evidence,request,limit=12):
     sources={s['id']:s for s in evidence};cache={};direct_cache={};calls=0
     library=json.loads((Path(__file__).parent/'context-photo-library.json').read_text())
     manifest=json.loads((Path(__file__).parent/'article-photos.json').read_text())
-    for section in edition['sections']:
-        if section['name']=='English Vocabulary':continue
-        for article in section['items']:
-            known=next((manifest[sources[r]['url']] for r in article['source_ids'] if sources[r]['url'] in manifest),None)
-            if known:article['image']=known;continue
-            query=article.get('photo_query','').strip()
-            subject=(article['headline']+' '+query).casefold()
-            fallback=next((x['photo'] for x in library if any(word in subject for word in x['keywords'])),None)
-            if fallback:article['image']=fallback;continue
-            if not query or len(query)>90 or calls>=limit:continue
-            if query not in cache:
-                calls+=1;cache[query]=None
-                params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=3,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
-                try:
-                    data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
-                    if isinstance(data,bytes):data=json.loads(data)
-                    for p in data.get('query',{}).get('pages',{}).values():
-                        photo=licensed_photo(p,query,request)
-                        if photo:cache[query]=photo;break
-                except Exception:pass
-                if not cache[query]:cache[query]=direct_subject_photo(query,subject,request,direct_cache)
-            if cache[query]:article['image']=cache[query]
+    groups=[s['items'] for s in edition['sections'] if s['name']!='English Vocabulary']
+    ordered=[articles[i] for i in range(max((len(g) for g in groups),default=0)) for articles in groups if i<len(articles)]
+    for article in ordered:
+        known=next((manifest[sources[r]['url']] for r in article['source_ids'] if sources[r]['url'] in manifest),None)
+        if known:article['image']=known;continue
+        query=(article.get('photo_query','').strip() or article['headline'])[:90]
+        subject=(article['headline']+' '+query+' '+' '.join(sources[r].get('title','') for r in article['source_ids'])).casefold()
+        fallback=next((x['photo'] for x in library if any(word in subject for word in x['keywords'])),None)
+        if fallback:article['image']=fallback;continue
+        if not query or len(query)>90 or calls>=limit:continue
+        cache_key=(query,subject)
+        if cache_key not in cache:
+            calls+=1;cache[cache_key]=None
+            params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=3,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
+            try:
+                data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
+                if isinstance(data,bytes):data=json.loads(data)
+                for p in data.get('query',{}).get('pages',{}).values():
+                    photo=licensed_photo(p,query,request)
+                    if photo:cache[cache_key]=photo;break
+            except Exception:pass
+            reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
+            if not cache[cache_key]:cache[cache_key]=direct_subject_photo(query,subject,request,direct_cache,reference)
+        if cache[cache_key]:article['image']=cache[cache_key]
     return edition

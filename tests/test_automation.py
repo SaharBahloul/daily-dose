@@ -80,13 +80,13 @@ class AutomationTests(unittest.TestCase):
  def test_direct_licensed_photo_survives_search_outage(self):
   from backend.retrieval import attach_photos
   a={'headline':'Pioneer Helmet','photo_query':'Pioneer Helmet','source_ids':['s']}
-  edition={'sections':[{'name':'Two Facts of the Day','items':[a]}]}
+  edition={'sections':[{'name':'World Today','items':[{'headline':'An unpictured report','photo_query':'No matching subject '+str(i),'source_ids':['s']} for i in range(5)]},{'name':'Two Facts of the Day','items':[a]}]}
   def get(url,**kwargs):
    if kwargs.get('method')=='HEAD':return b''
-   if '/page/summary/' in url:return {'title':'Pioneer Helmet','originalimage':{'source':'https://upload.wikimedia.org/wikipedia/commons/b/b3/Pioneer_Helmet.jpg'}}
+   if '/page/summary/Pioneer_Helmet' in url:return {'title':'Pioneer Helmet','originalimage':{'source':'https://upload.wikimedia.org/wikipedia/commons/b/b3/Pioneer_Helmet.jpg'}}
    if 'titles=' in url:return {'query':{'pages':{'1':{'title':'File:Pioneer Helmet.jpg','imageinfo':[{'mime':'image/jpeg','url':'https://upload.wikimedia.org/wikipedia/commons/b/b3/Pioneer_Helmet.jpg','descriptionurl':'https://commons.wikimedia.org/wiki/File:Pioneer_Helmet.jpg','extmetadata':{'LicenseShortName':{'value':'CC BY 4.0'},'LicenseUrl':{'value':'https://creativecommons.org/licenses/by/4.0/'},'Artist':{'value':'Photographer'},'ImageDescription':{'value':'The Pioneer Helmet'}}}]}}}}
    return {'error':{'code':'cirrussearch-too-busy-error'}}
-  attach_photos(edition,[{'id':'s','url':'https://example.org/reference'}],get,1)
+  attach_photos(edition,[{'id':'s','url':'https://example.org/reference'}],get,2)
   self.assertEqual(a['image']['license'],'CC BY 4.0')
   self.assertIn('Pioneer_Helmet.jpg',a['image']['url'])
  def test_safe_urls(self):
