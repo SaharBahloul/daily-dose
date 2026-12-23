@@ -29,9 +29,11 @@ def with_evidence(evidence):
     ids=[s['id'] for s in evidence]
     for source in evidence:
         source['quote_candidates']=(source['quote_candidates']+[source['quote_candidates'][-1]]*8)[:8]
-    properties['source_ids']['items']['enum']=ids
+    # Keep the provider grammar small. Membership is checked locally against
+    # retrieved evidence; large repeated enums inflate constrained decoding.
+    schema['properties']['sections']['items']['properties']['items']['items']['required']=list(properties)
     # Bounded indices avoid a huge enum of quoted text in the provider schema.
-    properties['evidence_quotes']['items']={'type':'object','properties':{'source_id':{'type':'string','enum':ids},'quote_index':{'type':'integer','minimum':0,'maximum':7}},'required':['source_id','quote_index']}
+    properties['evidence_quotes']['items']={'type':'object','properties':{'source_id':STR,'quote_index':{'type':'integer','minimum':0,'maximum':7}},'required':['source_id','quote_index']}
     return schema
 
 def resolve_quotes(edition,evidence):
