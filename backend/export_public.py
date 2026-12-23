@@ -5,8 +5,20 @@ from backend.pipeline import Database,request
 from backend.schema import validate_storage_text
 
 ARTICLE_FIELDS={'id','headline','category','summary','context','why_it_matters','event_date','event_year','source_ids','term','translation','example','usage_context','synonyms','common_mistake','image'}
-SOURCE_FIELDS={'id','publisher','url','published_at','author','license','license_url','title','date_kind','kind','discovered_via'}
+SOURCE_FIELDS={'id','publisher','url','published_at','author','license','license_url','title','date_kind','kind','discovered_via','source_type','source_scope'}
 IMAGE_FIELDS={'url','alt','credit','source_url','license','caption','license_url'}
+
+def public_source(source):
+    from backend.public_platforms import social_reference
+    out={k:v for k,v in source.items() if k in SOURCE_FIELDS}
+    refs=source.get('platform_references',[])
+    if isinstance(refs,list):
+        cleaned=[]
+        for ref in refs[:6]:
+            candidate=social_reference(ref.get('url')) if isinstance(ref,dict) else None
+            if candidate and candidate not in cleaned:cleaned.append(candidate)
+        if cleaned:out['platform_references']=cleaned
+    return out
 
 def public_edition(row):
     if row.get('status')!='published':raise ValueError('Refusing to export an unpublished edition')
@@ -18,7 +30,7 @@ def public_edition(row):
             if a.get('image'):a['image']={k:v for k,v in a['image'].items() if k in IMAGE_FIELDS}
             items.append(a)
         sections.append({'name':section['name'],'updated_at':section.get('updated_at',row['published_at']),'items':items})
-    result={'edition_date':row['edition_date'],'published_at':row['published_at'],'payload':{'sections':sections,'sources':[{k:v for k,v in s.items() if k in SOURCE_FIELDS} for s in payload.get('sources',[])]}}
+    result={'edition_date':row['edition_date'],'published_at':row['published_at'],'payload':{'sections':sections,'sources':[public_source(s) for s in payload.get('sources',[])]}}
     validate_storage_text(result)
     return result
 

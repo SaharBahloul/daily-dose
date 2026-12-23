@@ -1,5 +1,6 @@
 export type Article={id:string;headline:string;category:string;summary:string;context?:string;why_it_matters:string;event_date:string|null;source_ids:string[];image?:{url:string;alt:string;credit:string;source_url:string;license:string;caption?:string;license_url?:string};term?:string;translation?:string;example?:string;usage_context?:string;synonyms?:string;common_mistake?:string};
-export type Source={id:string;publisher:string;url:string;published_at:string;author?:string;license?:string;license_url?:string;title?:string};
+export type PlatformReference={platform:'LinkedIn'|'X';url:string;access:'referenced_by_publisher_not_fetched'};
+export type Source={id:string;publisher:string;url:string;published_at:string;author?:string;license?:string;license_url?:string;title?:string;source_type?:string;source_scope?:string;platform_references?:PlatformReference[]};
 export type Edition={edition_date:string;published_at:string;payload:{sections:{name:string;updated_at?:string;items:Article[]}[];sources:Source[]}};
 export type Correction={edition_date:string;explanation:string;source_url:string;created_at:string};
 export type Entry={edition_date:string;published_at:string;path:string};
@@ -27,6 +28,13 @@ function validateEdition(value:Edition){
  const sourceIds=new Set<string>();const articleIds=new Set<string>();const sectionNames=new Set<string>();
  for(const source of sources){
   if(!source||typeof source.id!=='string'||sourceIds.has(source.id)||typeof source.publisher!=='string'||!safeExternalUrl(source.url)||(source.license_url&&!safeExternalUrl(source.license_url)))throw Error('Invalid source');
+  if(source.platform_references!==undefined){
+   if(!Array.isArray(source.platform_references)||source.platform_references.length>6||source.platform_references.some(ref=>{
+    if(!ref||!safeExternalUrl(ref.url)||ref.access!=='referenced_by_publisher_not_fetched')return true;
+    const url=new URL(ref.url);
+    return ref.platform==='X'?url.hostname!=='x.com'||!/^\/(?:[A-Za-z0-9_]{1,15}\/status|i\/web\/status)\/[0-9]{8,25}$/.test(url.pathname):ref.platform==='LinkedIn'?url.hostname!=='www.linkedin.com'||!(/^\/posts\/[A-Za-z0-9_%.-]+$/.test(url.pathname)||/^\/feed\/update\/urn:li:activity:[0-9]{8,25}$/.test(url.pathname)):true;
+   }))throw Error('Invalid public post reference');
+  }
   sourceIds.add(source.id);
  }
  for(const section of sections){

@@ -17,6 +17,8 @@ override attribution, ShareAlike or noncommercial requirements.
 | GOV.UK material | Original publication; Open Government Licence where applicable. |
 | Legacy NASA archive photographs | NASA and named photographers; educational/editorial use under the [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). Third-party exceptions and trademark/endorsement restrictions remain applicable. |
 | Wikimedia photographs | Individual file's verified CC BY, CC BY-SA, CC0 or public-domain statement. No blanket license is assumed. |
+| Substack newsletter excerpts | Named author/publication and original article link. Public feed excerpts only; author rights retained, no subscriber text or thumbnails relicensed. |
+| LinkedIn and X public references | Permalinks cited by permitted publishers; post contents are not scraped, copied or independently verified. No platform trademarks, screenshots or widgets are licensed by this repository. |
 | Publisher RSS and discovered reporting | Original factual explanations with direct attribution; publishers retain rights in writing and images. RSS access is not a blanket republication license. |
 | GDELT discovery metadata | Credit: The GDELT Project, https://www.gdeltproject.org/. Publisher articles retain their separate rights. |
 | HugoDécrypte | Editorial inspiration and public source-link discovery only. No affiliation, endorsement, scripts, thumbnails, branding or videos are licensed by this repository. |

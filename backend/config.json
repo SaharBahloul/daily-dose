@@ -57,7 +57,7 @@
     },
     {
       "url": "https://www.balderton.com/feed/",
-      "publisher": "Balderton Capital \u2014 investor announcement",
+      "publisher": "Balderton Capital — investor announcement",
       "kind": "startup",
       "approved": true,
       "permission_note": "Public investor announcement facts only in original concise explanations; no article or image republication; investment claims attributed.",
@@ -158,7 +158,7 @@
     },
     {
       "url": "https://www.ycombinator.com/blog/rss",
-      "publisher": "Y Combinator \u2014 official blog",
+      "publisher": "Y Combinator — official blog",
       "kind": "startup",
       "approved": true,
       "permission_note": "Read publisher-provided RSS title and short excerpt for original factual news explanation with source attribution and links. No full article text, source images or copied paragraphs are republished; no restricted page retrieval.",
@@ -171,7 +171,7 @@
     },
     {
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
-      "publisher": "BBC News \u2014 World",
+      "publisher": "BBC News — World",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -184,7 +184,7 @@
     },
     {
       "url": "https://www.lemonde.fr/en/international/rss_full.xml",
-      "publisher": "Le Monde \u2014 International",
+      "publisher": "Le Monde — International",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -197,7 +197,7 @@
     },
     {
       "url": "https://www.france24.com/en/rss",
-      "publisher": "France 24 \u2014 English",
+      "publisher": "France 24 — English",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -210,7 +210,7 @@
     },
     {
       "url": "https://www.lemonde.fr/en/le-monde-africa/rss_full.xml",
-      "publisher": "Le Monde \u2014 Africa",
+      "publisher": "Le Monde — Africa",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -223,7 +223,7 @@
     },
     {
       "url": "https://www.lemonde.fr/en/americas/rss_full.xml",
-      "publisher": "Le Monde \u2014 Americas",
+      "publisher": "Le Monde — Americas",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -233,6 +233,54 @@
       "reliability": 0.95,
       "importance": 0.9,
       "education": 0.85
+    },
+    {
+      "url": "https://www.oneusefulthing.org/feed",
+      "publisher": "One Useful Thing — Substack analysis",
+      "publisher_group": "oneusefulthing",
+      "kind": "analysis",
+      "adapter": "substack_public_rss",
+      "approved": true,
+      "permission_note": "Public author-published RSS excerpts only, with author/title/source attribution. No subscriber feed, paid text, copied images or blanket republication license. Commentary requires corroboration from separately retrieved sources.",
+      "require_author": true,
+      "primary": false,
+      "reliability": 0.8,
+      "importance": 0.7,
+      "education": 0.9,
+      "max_items": 4,
+      "excerpt_only": false
+    },
+    {
+      "url": "https://www.understandingai.org/feed",
+      "publisher": "Understanding AI — Substack analysis",
+      "publisher_group": "understandingai",
+      "kind": "analysis",
+      "adapter": "substack_public_rss",
+      "approved": true,
+      "permission_note": "Public author-published RSS excerpts only, with author/title/source attribution. No subscriber feed, paid text, copied images or blanket republication license. Commentary requires corroboration from separately retrieved sources.",
+      "require_author": true,
+      "primary": false,
+      "reliability": 0.8,
+      "importance": 0.7,
+      "education": 0.9,
+      "max_items": 4,
+      "excerpt_only": false
+    },
+    {
+      "url": "https://newsletter.pragmaticengineer.com/feed",
+      "publisher": "The Pragmatic Engineer — Substack analysis",
+      "publisher_group": "pragmaticengineer",
+      "kind": "analysis",
+      "adapter": "substack_public_rss",
+      "approved": true,
+      "permission_note": "Public author-published RSS excerpts only, with author/title/source attribution. No subscriber feed, paid text, copied images or blanket republication license. Commentary requires corroboration from separately retrieved sources.",
+      "require_author": true,
+      "primary": false,
+      "reliability": 0.8,
+      "importance": 0.7,
+      "education": 0.9,
+      "max_items": 4,
+      "excerpt_only": false
     }
   ],
   "auto_publish": true,
@@ -244,7 +292,7 @@
   "require_photo_minimum": false,
   "discovery": {
     "enabled": true,
-    "max_queries": 4,
+    "max_queries": 5,
     "max_pages": 10,
     "hugo_channel_id": "UCAcAnMF0OrCtUep3Y4M-ZPw",
     "allowed_hosts": [
@@ -289,6 +337,18 @@
       "weforum.org",
       "worldbank.org",
       "ycombinator.com"
+    ],
+    "public_platform_queries": [
+      {
+        "query": "LinkedIn (funding OR hiring OR startup)",
+        "kind": "startup",
+        "platform": "LinkedIn"
+      },
+      {
+        "query": "(\"on X\" OR Twitter) (announcement OR funding)",
+        "kind": "world",
+        "platform": "X"
+      }
     ]
   }
 }

@@ -35,3 +35,10 @@ test('malformed archive entries and unsafe corrections are rejected',async()=>{
  storage.clear();globalThis.fetch=async()=>Response.json({version:1,latest:entry,editions:[{edition_date:{bad:true}}],vocabulary:[],corrections:'/data/corrections.json'});await assert.rejects(loadIndex());
  globalThis.fetch=async()=>Response.json([{edition_date:'2026-12-23',created_at:'2026-12-23T07:00:00Z',explanation:'Correction',source_url:'javascript:alert(1)'}]);await assert.rejects(loadCorrections({corrections:'/data/corrections.json'}));
 });
+
+test('public post references retain platform boundaries and cannot claim independent verification',async()=>{
+ for(const ref of [{platform:'X',url:'https://attacker.example/post',access:'referenced_by_publisher_not_fetched'},{platform:'X',url:'https://x.com/Example/status/1234567890123456789',access:'verified'}]){
+  storage.clear();const row=valid();row.payload.sources[0].platform_references=[ref];globalThis.fetch=async()=>Response.json(row);await assert.rejects(loadEdition(entry));
+ }
+ storage.clear();const row=valid();row.payload.sources[0].platform_references=[{platform:'LinkedIn',url:'https://www.linkedin.com/posts/example-public-1234567890123456789',access:'referenced_by_publisher_not_fetched'}];globalThis.fetch=async()=>Response.json(row);assert.equal((await loadEdition(entry)).payload.sources[0].platform_references[0].platform,'LinkedIn');storage.clear();
+});

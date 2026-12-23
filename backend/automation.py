@@ -16,7 +16,10 @@ def budget(evidence,previous,config):
     # must not crowd the entire reference pool out of a finite model budget.
     references=[r for r in evidence if r.get('kind')=='fact'][:2]
     priority={r['id'] for r in references}
-    ordered=references+[r for r in evidence if r['id'] not in priority]
+    reporting=[r for r in evidence if r.get('allowed_current_news')][:5]+[r for r in evidence if r.get('allowed_startup_report')][:4]
+    reporting=[r for r in reporting if r['id'] not in priority]
+    priority.update(r['id'] for r in reporting)
+    ordered=references+reporting+[r for r in evidence if r['id'] not in priority]
     for original in ordered:
         row=copy.deepcopy(original)
         row['text']=row['text'][:3500]
@@ -59,6 +62,9 @@ def quality(edition,evidence,day,config,previous=None):
             if headline in seen:raise ValueError('Duplicate headline '+repr(a['headline'])+' in '+a['id']+' and '+seen[headline]+'. Replace one with a distinct supported topic')
             seen[headline]=a['id']
             if any(not safe_url(sources[r]['url']) for r in a['source_ids']):raise ValueError('Unsafe source URL')
+            from backend.public_platforms import corroboration_error
+            concern=corroboration_error(a,sources)
+            if concern:raise ValueError(concern)
             if section['name']=='World Today':
                 if a.get('region') not in ['Europe','Africa','Asia','Middle East','North America','Latin America','Global']:raise ValueError('Missing world region')
                 regions.add(a['region']);world_publishers.update(sources[r]['publisher'] for r in a['source_ids'])
@@ -83,7 +89,9 @@ def quality(edition,evidence,day,config,previous=None):
                 if section['name']!='World Today' and headline_key(a['headline']) in previous.get('nonnews_headlines',[]):raise ValueError('Repeated non-news topic headline')
             if section['items'] and section_fingerprint(section,evidence) in previous.get('section_fingerprints',{}).get(section['name'],[]):raise ValueError('Section content unchanged: '+section['name'])
     # Preserve rights/attribution, not the source's full text, in the public snapshot.
-    edition['sources']=[{k:s.get(k,'') for k in ['id','publisher','url','published_at','author','license','license_url','title','date_kind','kind']} for s in evidence if s['id'] in {r for sec in edition['sections'] for a in sec['items'] for r in a['source_ids']}]
+    edition['sources']=[{k:s.get(k,'') for k in ['id','publisher','url','published_at','author','license','license_url','title','date_kind','kind','source_type','source_scope','platform_references']} for s in evidence if s['id'] in {r for sec in edition['sections'] for a in sec['items'] for r in a['source_ids']}]
+    for source in edition['sources']:
+        if not isinstance(source.get('platform_references'),list):source['platform_references']=[]
     generated_at=datetime.now(PARIS).isoformat()
     for section in edition['sections']:
         section['updated_at']=generated_at;section['content_fingerprint']=section_fingerprint(section,evidence)
@@ -103,6 +111,9 @@ def supported_draft(edition,evidence,day,previous=None):
                 validate_storage_text(item)
                 single={'edition_date':draft['edition_date'],'sections':[{'name':name,'items':[item] if name==section['name'] else []} for name in SECTIONS]}
                 validate(single,evidence,day,minimum=0,_article_only=True)
+                from backend.public_platforms import corroboration_error
+                concern=corroboration_error(item,lookup)
+                if concern:raise ValueError(concern)
                 key=re.sub(r'\W+','',item['headline'].casefold())
                 if item['id'] in ids or key in headlines:raise ValueError('Duplicate article ID or headline')
                 if section['name']=='English Vocabulary' and any(not isinstance(item.get(f),str) or not item[f].strip() for f in ['term','translation','example','usage_context']):raise ValueError('Incomplete vocabulary')
@@ -153,8 +164,9 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
         from backend import pipeline
         if pipeline._model_call_count and pipeline._model_call_count<config['max_calls']:
             print('One bounded correction for: '+str(first_error),flush=True)
-            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Discarded invalid items: '+json.dumps(discarded)+'. Do not restore unsupported claims from discarded items. Fill missing slots with distinct genuinely supported topics. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON. DRAFT: '+json.dumps(reviewed,ensure_ascii=False)
-            reviewed,repair_usage=generate(evidence,day,config,previous,extra_prompt=repair)
+            repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Discarded invalid items: '+json.dumps(discarded)+'. Do not restore unsupported claims from discarded items. Fill missing slots with distinct genuinely supported topics. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON.'
+            reviewed['_validation_notes']=[repair]
+            reviewed,repair_usage=audit(reviewed,evidence,day,config,previous)
             reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
         try:
             edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
@@ -166,7 +178,8 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
         Path('artifacts').mkdir(exist_ok=True)
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
         raise
-    print('Content validation passed; attaching licensed photographs',flush=True)
+    edition['automation']['evidence_audit']={'status':'completed','scope':'content, figures, dates, source identity and provenance','same_provider':True}
+    print('Content and source audit passed; attaching licensed photographs',flush=True)
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',24),used_images=previous.get('used_images',[]))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
@@ -205,7 +218,7 @@ def main():
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):
-        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
+        extra='EVIDENCE AUDIT: Independently check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Review publisher identity, author, publication date, source scope, sponsorship and whether the evidence is primary reporting or analysis. Newsletters marked requires_corroboration cannot support a claim alone; another retrieved publisher must actually support that claim. platform_references are public links reported by the cited publisher, not post contents independently retrieved or verified. Do not infer credibility from follower counts or verification badges, and do not claim access to private, paid or unread material. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
         return generate(evidence,day,config,previous,extra_prompt=extra)
     try:
         research_fn=None

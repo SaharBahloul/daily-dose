@@ -1,7 +1,7 @@
 import copy,json,unittest
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock,patch
 from zoneinfo import ZoneInfo
 from backend.automation import budget,quality,run_pipeline,normalize_sections,supported_draft
 from backend.retrieval import safe_url,text_only,attach_photos
@@ -128,6 +128,27 @@ class AutomationTests(unittest.TestCase):
   attach_photos(edition,[{'id':'s','url':'https://example.org/reference'}],get,2)
   self.assertEqual(a['image']['license'],'CC BY 4.0')
   self.assertIn('Pioneer_Helmet.jpg',a['image']['url'])
+ def test_bounded_correction_uses_the_full_audit_again(self):
+  from backend import pipeline
+  e,s=self.fixture();incomplete=copy.deepcopy(e);incomplete['sections'][0]['items'].pop()
+  config=json.loads((ROOT/'backend/config.json').read_text());config['max_input_chars']=200000
+  gen=Mock(return_value=(copy.deepcopy(e),{}))
+  audit=Mock(side_effect=[(incomplete,{}),(copy.deepcopy(e),{})])
+  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos'),patch.object(pipeline,'_model_call_count',2):
+   result,_,_=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},gen,audit)
+  self.assertEqual(gen.call_count,1);self.assertEqual(audit.call_count,2);self.assertEqual(result['automation']['evidence_audit']['status'],'completed')
+ def test_unavailable_audit_cannot_reach_photo_or_publication_stage(self):
+  e,s=self.fixture();config=json.loads((ROOT/'backend/config.json').read_text());config['max_input_chars']=200000
+  def audit(*args):raise RuntimeError('Audit unavailable')
+  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos') as photos:
+   with self.assertRaises(RuntimeError):run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},lambda *args:(copy.deepcopy(e),{}),audit)
+   photos.assert_not_called()
+ def test_newsletter_only_claims_are_discarded_before_publication(self):
+  e,s=self.fixture();refs=e['sections'][0]['items'][0]['source_ids']
+  for source in s:
+   if source['id'] in refs:source['requires_corroboration']=True
+  with self.assertRaisesRegex(ValueError,'corroboration'):quality(copy.deepcopy(e),s,e['edition_date'],dict(minimum_articles=5))
+  filtered,notes=supported_draft(e,s,e['edition_date']);self.assertTrue(any('corroboration' in note for note in notes));self.assertLess(len(filtered['sections'][0]['items']),5)
  def test_safe_urls(self):
   self.assertFalse(safe_url('http://example.org'))
   self.assertFalse(safe_url('https://user:pass@example.org'))

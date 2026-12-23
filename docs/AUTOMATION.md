@@ -89,3 +89,7 @@ For a live recovery check, run the workflow with `verify_retries`: it creates on
 ## Verify production delivery
 
 A successful database save is followed by public export and an actual production check: `/data/index.json` and its immutable edition must match the expected date, path and publication timestamp. The workflow waits up to four minutes for delivery. If a later recovery slot finds committed data missing from production and no Pages build running, it makes one empty deployment commit to retry Cloudflare without regenerating content. The ordinary four scheduled slots bound these retries; no Cloudflare API token or paid service is added. This does not repair incorrect Cloudflare account configuration or guarantee provider uptime.
+
+## Public platform sources
+
+See [PUBLIC_SOURCES.md](PUBLIC_SOURCES.md) for Substack public feeds and LinkedIn/X-linked discovery. Every scheduled generation and recovery attempt uses the same content/source audit and newsletter corroboration rules. Direct social post content is never inferred from an unread permalink. `verify_public_sources` tests real public retrieval and AI source-scope review without publishing or writing the database.
