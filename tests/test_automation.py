@@ -106,6 +106,10 @@ class AutomationTests(unittest.TestCase):
   from backend.pipeline import numeric_tokens
   self.assertIn('6',numeric_tokens('Six healthcare professionals were sentenced.'))
   self.assertNotIn('7',numeric_tokens('Six healthcare professionals were sentenced.'))
+ def test_ordinal_century_notation_is_equivalent(self):
+  from backend.pipeline import numeric_tokens
+  self.assertIn('7',numeric_tokens('An Anglo-Saxon helmet from the late seventh century.'))
+  self.assertNotIn('8',numeric_tokens('An Anglo-Saxon helmet from the late seventh century.'))
  def test_year_only_dates_keep_precision_and_require_evidence(self):
   e,s=self.fixture();a=e['sections'][0]['items'][0];a['event_date']='2008'
   for source in s:

@@ -25,6 +25,9 @@ def numeric_tokens(text):
     words='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split()
     for n,word in enumerate(words):
         text=re.sub(r'\b'+word+r'\b',str(n),text,flags=re.I)
+    ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split()
+    for n,word in enumerate(ordinals,1):
+        text=re.sub(r'\b'+word+r'\b',str(n),text,flags=re.I)
     return {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',text)}
 
 def validate(edition, evidence, day, minimum=5):
