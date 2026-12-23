@@ -4,14 +4,15 @@ from pathlib import Path
 from backend.pipeline import request
 
 SITE='https://daily-dose-heh.pages.dev'
+PUBLIC_HEADERS={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose; public delivery verification)','Accept':'application/json'}
 
 def delivered(expected,fetch=request,content=None):
     try:
-        index=fetch(SITE+'/data/index.json?delivery='+urllib.parse.quote(expected['published_at'],safe=''),headers={'Cache-Control':'no-cache','Accept':'application/json'},timeout=15)
+        index=fetch(SITE+'/data/index.json?delivery='+urllib.parse.quote(expected['published_at'],safe=''),headers={**PUBLIC_HEADERS,'Cache-Control':'no-cache'},timeout=15)
         latest=index.get('latest',{})
         if any(latest.get(k)!=expected[k] for k in ('path','edition_date','published_at')):return False
         if not re.fullmatch(r'/data/editions/[a-zA-Z0-9._-]+\.json',latest['path']):return False
-        edition=fetch(SITE+latest['path'],headers={'Accept':'application/json'},timeout=15)
+        edition=fetch(SITE+latest['path'],headers=PUBLIC_HEADERS,timeout=15)
         return edition.get('edition_date')==expected['edition_date'] and edition.get('published_at')==expected['published_at'] and isinstance(edition.get('payload',{}).get('sections'),list) and (content is None or edition==content)
     except Exception:return False
 

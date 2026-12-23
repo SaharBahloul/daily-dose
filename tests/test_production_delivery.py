@@ -6,7 +6,8 @@ class ProductionDeliveryTests(unittest.TestCase):
  def setUp(self):self.expected={'edition_date':'2026-12-23','published_at':'2026-12-23T07:01:00Z','path':'/data/editions/2026-12-23.hash.json'}
  def ready(self):return Mock(side_effect=[{'latest':self.expected},{'edition_date':self.expected['edition_date'],'published_at':self.expected['published_at'],'payload':{'sections':[]}}])
  def test_both_production_index_and_edition_must_match(self):
-  self.assertTrue(delivered(self.expected,self.ready()))
+  fetch=self.ready();self.assertTrue(delivered(self.expected,fetch))
+  self.assertTrue(all(c.kwargs['headers']['User-Agent'].startswith('DailyDose/1.0') for c in fetch.call_args_list))
   stale={**self.expected,'published_at':'2026-12-22T07:01:00Z'}
   self.assertFalse(delivered(self.expected,Mock(return_value={'latest':stale})))
   missing=Mock(side_effect=[{'latest':self.expected},b'<html>SPA fallback</html>'])
