@@ -86,9 +86,43 @@ def collect_sources(config,now,request):
             if rows:unique.append(rows.pop(0))
     return unique
 
+def licensed_photo(page,query,request):
+    info=page.get('imageinfo',[{}])[0];m=info.get('extmetadata',{})
+    lic=m.get('LicenseShortName',{}).get('value','');url=info.get('thumburl',info.get('url',''));credit=text_only(m.get('Artist',{}).get('value',''))
+    if info.get('mime') not in ('image/jpeg','image/png','image/webp'):return None
+    media=(page.get('title','')+' '+m.get('Categories',{}).get('value','')+' '+m.get('ImageDescription',{}).get('value','')).lower()
+    if any(word in media for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing','painting','engraving','lithograph','oil on canvas')):return None
+    license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
+    if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or not safe_url(url,('wikimedia.org',)):return None
+    if not safe_url(info.get('descriptionurl',''),('commons.wikimedia.org',)) or (license_url and not safe_url(license_url)):return None
+    request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
+    return dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. Not a photograph of the reported event or company.',credit=credit[:250],source_url=info['descriptionurl'],license=lic,license_url=license_url)
+
+def direct_subject_photo(query,subject,request,cache):
+    # Exact subject-page lookup does not use Commons' overloaded search index.
+    topics=[('pioneer helmet','Pioneer_Helmet'),('maradona','Diego_Maradona'),('rubio','Marco_Rubio'),('hellobetter','Psychotherapy'),('mental health','Psychotherapy'),('diabetes','Glucose_meter'),('oviva','Glucose_meter'),('benghazi','Benghazi'),('libya','Benghazi'),('vingroup','Vinhomes_Central_Park'),('vincity','Vinhomes_Central_Park'),('senegal','Central_Bank_of_West_African_States'),('federal reserve','Marriner_S._Eccles_Federal_Reserve_Board_Building'),('high street','High_street'),('boarded-up shops','High_street'),('bird flu','Domestic_turkey'),('solar farm','Photovoltaic_power_station'),('wind farm','Wind_farm')]
+    topic=next((title for word,title in topics if word in subject),None)
+    candidates=list(dict.fromkeys([query.replace(' ','_')]+([topic] if topic else [])))
+    for title in candidates[:2]:
+        if title not in cache:
+            cache[title]=None
+            try:
+                summary=request('https://en.wikipedia.org/api/rest_v1/page/summary/'+urllib.parse.quote(title,safe=''),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+                url=summary.get('originalimage',{}).get('source','')
+                if not safe_url(url,('wikimedia.org',)):continue
+                filename=urllib.parse.unquote(urllib.parse.urlsplit(url).path.rsplit('/',1)[1])
+                params=dict(action='query',format='json',titles='File:'+filename,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
+                data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+                for page in data.get('query',{}).get('pages',{}).values():
+                    photo=licensed_photo(page,summary.get('title',query),request)
+                    if photo:cache[title]=photo;break
+            except Exception:pass
+        if cache[title]:return cache[title]
+    return None
+
 def attach_photos(edition,evidence,request,limit=12):
     """Use explicit topic queries from supported articles; verify license and HTTP reachability."""
-    sources={s['id']:s for s in evidence};cache={};calls=0
+    sources={s['id']:s for s in evidence};cache={};direct_cache={};calls=0
     library=json.loads((Path(__file__).parent/'context-photo-library.json').read_text())
     manifest=json.loads((Path(__file__).parent/'article-photos.json').read_text())
     for section in edition['sections']:
@@ -108,15 +142,9 @@ def attach_photos(edition,evidence,request,limit=12):
                     data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
                     if isinstance(data,bytes):data=json.loads(data)
                     for p in data.get('query',{}).get('pages',{}).values():
-                        info=p.get('imageinfo',[{}])[0];m=info.get('extmetadata',{})
-                        lic=m.get('LicenseShortName',{}).get('value','');url=info.get('thumburl',info.get('url',''));credit=text_only(m.get('Artist',{}).get('value',''))
-                        if info.get('mime') not in ('image/jpeg','image/png','image/webp'):continue
-                        if any(word in p['title'].lower() for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing')):continue
-                        license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
-                        if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or not safe_url(url,('wikimedia.org',)):continue
-                        request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
-                        cache[query]=dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. Not a photograph of the reported event or company.',credit=credit[:250],source_url=info['descriptionurl'],license=lic,license_url=license_url)
-                        break
+                        photo=licensed_photo(p,query,request)
+                        if photo:cache[query]=photo;break
                 except Exception:pass
+                if not cache[query]:cache[query]=direct_subject_photo(query,subject,request,direct_cache)
             if cache[query]:article['image']=cache[query]
     return edition
