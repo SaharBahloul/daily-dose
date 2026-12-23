@@ -53,6 +53,10 @@ class PublicPlatformTests(unittest.TestCase):
   get=lambda url,**kw:b'User-agent: *\nAllow: /' if url.endswith('robots.txt') else html
   row=page_evidence('https://news.example/story','startup',datetime(2026,12,23,12,tzinfo=timezone.utc),get,['news.example'],{},'test')
   self.assertEqual([r['platform'] for r in row['platform_references']],['LinkedIn'])
+ def test_publish_eligibility_requires_completed_current_source_audit(self):
+  from backend.automation import completed_audit
+  for payload in [{},{'automation':{'status':'validated'}},{'automation':{'evidence_audit':{'status':'failed','source_policy':'public-platforms-v1'}}}]:self.assertFalse(completed_audit(payload))
+  self.assertTrue(completed_audit({'automation':{'evidence_audit':{'status':'completed','source_policy':'public-platforms-v1'}}}))
  def test_ai_scope_review_cannot_claim_unread_post_verification(self):
   from backend.verify_public_sources import check_review
   sources=[{'id':'newsletter','requires_corroboration':True}]

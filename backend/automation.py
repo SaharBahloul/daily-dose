@@ -178,7 +178,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
         Path('artifacts').mkdir(exist_ok=True)
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence)},indent=2))
         raise
-    edition['automation']['evidence_audit']={'status':'completed','scope':'content, figures, dates, source identity and provenance','same_provider':True}
+    edition['automation']['evidence_audit']={'status':'completed','scope':'content, figures, dates, source identity and provenance','source_policy':'public-platforms-v1','same_provider':True}
     print('Content and source audit passed; attaching licensed photographs',flush=True)
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',24),used_images=previous.get('used_images',[]))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
@@ -197,6 +197,10 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
     validate_storage_text(edition)
     return edition,evidence,usage
 
+def completed_audit(edition):
+    audit=edition.get('automation',{}).get('evidence_audit',{})
+    return isinstance(audit,dict) and audit.get('status')=='completed' and audit.get('source_policy')=='public-platforms-v1'
+
 def main():
     from backend.pipeline import Database,request,generate
     parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');parser.add_argument('--refresh-today',action='store_true');args=parser.parse_args()
@@ -213,7 +217,7 @@ def main():
         claim='claim_refresh' if args.refresh_today and current else 'claim_generation'
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
-            if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and config.get('auto_publish'):
+            if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and completed_audit(draft[0]['payload']) and config.get('auto_publish'):
                 db.rpc('publish_reviewed_edition',{'p_day':day});print('Resumed publication of previously validated automated draft');return
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
@@ -241,6 +245,7 @@ def main():
                 print('DATABASE PUBLICATION TRANSACTION TEST PASSED (rolled back; no public changes)')
             return
         if not config.get('auto_publish'):raise ValueError('Automatic publication disabled')
+        if not completed_audit(edition):raise ValueError('A completed content/source audit is required before automatic publication')
         if args.refresh_today and current:
             db.rpc('publish_refresh',{'p_day':day,'p_token':token,'p_expected_published_at':current['published_at'],'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
         else:

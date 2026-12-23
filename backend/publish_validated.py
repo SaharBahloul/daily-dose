@@ -5,11 +5,13 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from backend.pipeline import Database,request
 from backend.schema import validate_storage_text
+from backend.automation import completed_audit
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('artifact');args=parser.parse_args()
     result=json.loads(Path(args.artifact).read_text());edition=result['edition'];day=datetime.now(ZoneInfo('Europe/Paris')).date().isoformat()
     if result.get('status')!='validated_test' or edition.get('automation',{}).get('status')!='validated' or edition.get('automation',{}).get('policy_version')!=2 or edition.get('edition_date')!=day:raise ValueError('Only a trusted current-policy, current-day validated test edition can be published')
+    if not completed_audit(edition):raise ValueError('Preview lacks the required completed content/source audit')
     age=(datetime.now(ZoneInfo('Europe/Paris'))-datetime.fromisoformat(edition['automation']['generated_at'])).total_seconds()
     if not 0<=age<=21600:raise ValueError('Preview is expired or future-dated; generate a fresh edition')
     review_path=Path(__file__).parent/'media-review.json'
