@@ -3,7 +3,7 @@
   "max_output_tokens": 12000,
   "max_calls": 3,
   "max_retries": 1,
-  "minimum_articles": 15,
+  "minimum_articles": 18,
   "weights": {
     "reliability": 0.25,
     "importance": 0.3,
@@ -171,7 +171,7 @@
     }
   ],
   "auto_publish": true,
-  "min_world_regions": 3,
+  "min_world_regions": 4,
   "max_photo_lookups": 12,
   "thinking_level": "LOW",
   "request_timeout_seconds": 300,

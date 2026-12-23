@@ -21,7 +21,7 @@ def quality(edition,evidence,day,config,previous=None):
     from backend.pipeline import validate
     validate(edition,evidence,day,config.get('minimum_articles',15))
     counts=[len(s['items']) for s in edition['sections']]
-    if counts[0]<3 or counts[1]<2 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+str(counts))
+    if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+str(counts))
     if counts[0]>7 or counts[1]>5:raise ValueError('Editorial quota exceeded')
     sources={s['id']:s for s in evidence};regions=set();world_publishers=set();seen=set()
     for section in edition['sections']:
@@ -57,7 +57,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
     print('Retrieved evidence:',json.dumps(kinds),'publishers:',len({e['publisher'] for e in evidence}))
-    if kinds.get('world',0)<3 or kinds.get('startup',0)+kinds.get('innovation',0)<2:raise ValueError('Insufficient fresh world/startup evidence')
+    if kinds.get('world',0)<5 or kinds.get('startup',0)+kinds.get('innovation',0)<4:raise ValueError('Insufficient fresh world/startup evidence')
     raw,usage1=generate(evidence,day,config,previous)
     # Always do an independent checking pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
@@ -67,6 +67,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit):
         Path('artifacts').mkdir(exist_ok=True)
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in reviewed.get('sections',[])},'source_count':len(evidence)},indent=2))
         raise
+    print('Content validation passed; attaching licensed photographs',flush=True)
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',12))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])

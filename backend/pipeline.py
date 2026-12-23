@@ -79,6 +79,7 @@ def model_request(url,data,headers,config):
 
 def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']
+    print(('Evidence audit' if extra_prompt else 'Shared edition generation')+' starting with '+model,flush=True)
     if not model or not 1<=config['max_calls']<=3 or config['max_retries'] not in (0,1): raise ValueError('AI budget must be at most three requests with one transient-error retry')
     prompt=(ROOT/'prompt.txt').read_text()+'\nDate: '+day+'\nPrevious headlines: '+json.dumps(previous)+'\nEvidence: '+json.dumps(evidence)+'\n'+extra_prompt
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')

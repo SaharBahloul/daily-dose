@@ -14,7 +14,7 @@ The Daily edition GitHub Actions workflow starts at 07:00 **Europe/Paris**, with
 
 ## Content targets and honest failure
 
-Targets: 5–7 globally balanced news stories; about five startup developments in the previous seven dates; 2–3 trends and career insights; 5–8 words; exactly two facts. Sources should span regions and sectors, including beauty/media when supported. Hard minimums permit a smaller but genuinely sourced edition (three world stories, two startups, one trend and one career insight). The workflow never invents stories to satisfy a quota. Missing minimum coverage prevents publication, rather than filling the app with stale or fictional content. Human correction and source review remain important.
+Targets: 5–7 globally balanced news stories; about five startup developments in the previous seven dates; 2–3 trends and career insights; 5–8 words; exactly two facts. Sources should span regions and sectors, including beauty/media when supported. Hard minimums permit a smaller but genuinely sourced edition (five world stories, four startups, one trend and one career insight). The workflow never invents stories to satisfy a quota. Missing minimum coverage prevents publication, rather than filling the app with stale or fictional content. Human correction and source review remain important.
 
 ## Source configuration and rights
 
