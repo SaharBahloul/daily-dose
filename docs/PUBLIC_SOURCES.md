@@ -16,7 +16,7 @@ Python checks publication dates, URLs, source scope, author availability and dup
 
 Gemini writes the edition and performs a separate source/content audit covering claims, figures, dates, source identity, independence, commentary versus reporting and unread/private material. A bounded correction uses the full audit again. Audit failure or inadequate evidence blocks publication. Automatic publication, resuming a saved draft and publishing a new validated preview require a completed audit receipt for the current public-source policy. Older drafts are not silently treated as having passed new source checks. Core news/startup reporting is reserved space before newsletter commentary in the input budget. Existing section-completeness and repetition checks remain unchanged.
 
-One shared daily generation remains capped at four physical model requests. Public discovery is capped at five serial GDELT queries per attempt, reserving two queries for LinkedIn/X-related reporting. Rate limits or missing results are logged and skipped; they do not justify inventing a social post or bypassing access controls. Every platform is not guaranteed to appear in every edition.
+One shared daily generation remains capped at four physical model requests. Public discovery is capped at five serial GDELT queries per attempt, reserving two queries for LinkedIn/X-related reporting. A rate limit stops further search requests for that attempt. Missing results are logged and skipped; they do not justify inventing a social post or bypassing access controls. Every platform is not guaranteed to appear in every edition.
 
 ## Live verification
 
@@ -31,3 +31,9 @@ Public availability is not a blanket republication license. Newsletter authors r
 - [X API access and pricing](https://docs.x.com/overview)
 
 Full direct LinkedIn/X timeline ingestion is outside this free public-source implementation. Broader direct access would require a separately authorized and supported integration; no paid service has been activated.
+
+## Verified deployment — 23 December 2026
+
+[The live source-scope test passed](https://github.com/SaharBahloul/daily-dose/actions/runs/51423748355): five recent public newsletter excerpts across the three configured publications, three publisher-linked X references and six source reviews using two real Gemini requests. It found zero eligible LinkedIn references in that run. GDELT returned HTTP 429 on the first targeted search; the remaining searches were skipped rather than bypassing the rate limit. Thus, LinkedIn discovery is configured, not a claim that LinkedIn content was retrieved successfully today.
+
+The test read no LinkedIn/X post bodies, wrote no database rows and published no edition. An isolated browser fixture confirmed newsletter author credits and both kinds of public-post link labels, with zero requests to LinkedIn/X and no page errors. 81 backend tests and ten frontend data tests passed, including missing corroboration, same-publisher aliases, paid-preview rejection, mandatory audit receipts and safe public export. A successful source-scope test does not certify every future article; the full daily edition must still pass its own content/source audit and publication gates.
