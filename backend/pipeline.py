@@ -49,7 +49,9 @@ def validate(edition, evidence, day, minimum=5):
             if event and datetime.fromisoformat(event).date()>datetime.fromisoformat(day).date(): raise ValueError('Future event')
             if section['name']=='Real Earnings' and not any(sources[r]['primary'] for r in refs): raise ValueError('Earnings need primary evidence')
             text=' '.join(str(item.get(f,'')) for f in ['headline','summary','context','why_it_matters'])
-            corpus=' '.join(sources[r]['text'] for r in refs)
+            # Feed headlines are retrieved evidence too; do not reject a year
+            # present there merely because a short RSS summary omits it.
+            corpus=' '.join(sources[r].get('title','')+' '+sources[r]['text'] for r in refs)
             for number in re.findall(r'\d+(?:[.,]\d+)*',text):
                 if number.replace(',','') not in {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',corpus)}: raise ValueError('Numeric claim '+number+' absent from evidence for '+item['id'])
     if len(sections[-1]['items'])!=2: raise ValueError('Exactly two sourced facts required')

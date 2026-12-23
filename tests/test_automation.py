@@ -75,6 +75,12 @@ class AutomationTests(unittest.TestCase):
   for source in s:
    if source['id'] in e['sections'][0]['items'][0]['source_ids']:source['text']='There were 173 participants.'
   with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
+ def test_retrieved_headline_numbers_are_evidence(self):
+  e,s=self.fixture();a=e['sections'][0]['items'][0]
+  a['summary']='The source reports an impact extending through 2027.'
+  for source in s:
+   if source['id'] in a['source_ids']:source['title']='Impact will last through 2027'
+  quality(e,s,e['edition_date'],dict(minimum_articles=5))
  def test_no_retry_on_quota_exhaustion(self):
   import urllib.error
   from backend import pipeline
