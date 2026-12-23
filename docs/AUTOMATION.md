@@ -35,3 +35,5 @@ Scheduled workflows require an active default branch, GitHub Actions enabled and
 ## Vocabulary library
 
 The reader loads the cumulative vocabulary archive on demand in paginated requests rather than limiting the library to the first 90 editions. Search and category filters are available. Definition, French translation, original example and usage context are displayed, with related terms/common mistakes when supplied. Generation receives recent vocabulary history to discourage unnecessary repetition.
+
+Daily facts also retrieve Wikimedia’s On This Day references for the Paris calendar date, with Wikipedia contributor and CC BY-SA attribution. These are secondary historical references, not breaking news or primary museum records. The retrieval date is labelled reference_checked and does not replace the event’s historical year. This broadens history, culture, architecture and science coverage without implying access to every fact on the internet.

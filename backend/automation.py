@@ -48,7 +48,7 @@ def quality(edition,evidence,day,config,previous=None):
         if len(set(current))!=len(current):raise ValueError('Duplicate vocabulary')
         if any(t in old_terms for t in current):raise ValueError('Repeated vocabulary requires intentional revision policy')
     # Preserve rights/attribution, not the source's full text, in the public snapshot.
-    edition['sources']=[{k:s.get(k,'') for k in ['id','publisher','url','published_at','author','license','license_url','title']} for s in evidence if s['id'] in {r for sec in edition['sections'] for a in sec['items'] for r in a['source_ids']}]
+    edition['sources']=[{k:s.get(k,'') for k in ['id','publisher','url','published_at','author','license','license_url','title','date_kind','kind']} for s in evidence if s['id'] in {r for sec in edition['sections'] for a in sec['items'] for r in a['source_ids']}]
     edition['automation']={'status':'validated','generated_at':datetime.now(PARIS).isoformat(),'limitations':'AI-assisted explanations; automated checks and a separate evidence audit reduce errors but do not prove every claim.'}
     return edition
 

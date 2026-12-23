@@ -174,5 +174,6 @@
   "min_world_regions": 3,
   "max_photo_lookups": 12,
   "thinking_level": "LOW",
-  "request_timeout_seconds": 300
+  "request_timeout_seconds": 300,
+  "include_on_this_day": true
 }

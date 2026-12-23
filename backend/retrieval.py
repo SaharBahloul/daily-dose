@@ -25,7 +25,7 @@ def collect_sources(config,now,request):
         if not safe_url(source['url']):raise ValueError('Unsafe feed URL')
         try:
             raw=request(source['url'],headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=25)
-            feed=ET.fromstring(raw);out=[]
+            feed=ET.fromstring(raw);out=[];fetched=0
             entries=feed.findall('.//item')+feed.findall('.//{http://www.w3.org/2005/Atom}entry')
             for item in entries[:source.get('max_items',8)]:
                 def val(rss,atom):return item.findtext(rss) or item.findtext('{http://www.w3.org/2005/Atom}'+atom) or ''
@@ -44,9 +44,10 @@ def collect_sources(config,now,request):
                 text=text_only(content)
                 if source.get('excerpt_only'):text=text[:1800]
                 # Fetch only a configured publisher's own public article, never arbitrary model-selected URLs.
-                if source.get('fetch_article') and len(text)<900 and urllib.parse.urlsplit(url).hostname==urllib.parse.urlsplit(source['url']).hostname:
+                if source.get('fetch_article') and fetched<source.get('fetch_article_max',4) and len(text)<900 and urllib.parse.urlsplit(url).hostname==urllib.parse.urlsplit(source['url']).hostname:
+                    fetched+=1
                     try:
-                        page=request(url,headers={'User-Agent':'DailyDose/1.0'},timeout=20)
+                        page=request(url,headers={'User-Agent':'DailyDose/1.0'},timeout=12)
                         text=text_only(page.decode('utf-8',errors='replace'))[:12000]
                     except Exception:pass
                 if len(text)<160:continue
@@ -57,6 +58,21 @@ def collect_sources(config,now,request):
     found=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         for rows in pool.map(one,config['sources']):found.extend(rows)
+    # Established history/culture/science facts, explicitly labelled as reference material.
+    # Retrieval date is not represented as the historical event/publication date.
+    if config.get('include_on_this_day',False):
+        try:
+            calendar=now.astimezone(__import__('zoneinfo').ZoneInfo('Europe/Paris')).strftime('%m/%d')
+            data=request('https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/'+calendar,headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=20)
+            if isinstance(data,bytes):data=json.loads(data)
+            for entry in data.get('selected',[])[:12]:
+                pages=entry.get('pages',[])
+                if not pages:continue
+                page=pages[0];url=page.get('content_urls',{}).get('desktop',{}).get('page','')
+                if not safe_url(url,('wikipedia.org',)):continue
+                fact=str(entry['year'])+': '+entry['text']
+                found.append(dict(id=hashlib.sha256((calendar+fact).encode()).hexdigest()[:20],publisher='Wikipedia — On this day',url=url,published_at=now.isoformat(),retrieved_at=now.isoformat(),date_kind='reference_checked',historical_year=entry['year'],title=page.get('normalizedtitle',page.get('title','Historical reference')),text=fact+' '+page.get('extract','')[:2400],primary=False,kind='fact',author='Wikipedia contributors',license='CC BY-SA 4.0',license_url='https://creativecommons.org/licenses/by-sa/4.0/',score=.7))
+        except Exception as exc:print('Historical fact reference unavailable: '+type(exc).__name__,file=sys.stderr)
     seen=set();unique=[]
     # Round-robin publishers so a large feed cannot dominate the model input.
     groups={}
@@ -94,7 +110,7 @@ def attach_photos(edition,evidence,request,limit=12):
                         info=p.get('imageinfo',[{}])[0];m=info.get('extmetadata',{})
                         lic=m.get('LicenseShortName',{}).get('value','');url=info.get('thumburl',info.get('url',''));credit=text_only(m.get('Artist',{}).get('value',''))
                         if info.get('mime') not in ('image/jpeg','image/png','image/webp'):continue
-                        if any(word in p['title'].lower() for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage')):continue
+                        if any(word in p['title'].lower() for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing')):continue
                         license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
                         if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or not safe_url(url,('wikimedia.org',)):continue
                         request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
