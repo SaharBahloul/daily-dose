@@ -1,6 +1,6 @@
 # Daily automation
 
-The Daily edition GitHub Actions workflow starts at 07:00 **Europe/Paris**, with daylight-saving handling. GitHub scheduled jobs are best-effort: they may start late, and collection/generation takes additional time. This is not a promise that content is ready at precisely 07:00.
+The Daily edition GitHub Actions workflow starts at 07:00 **Europe/Paris**, with automatic recovery slots at **07:30, 08:00 and 09:00** in the same timezone, including daylight-saving handling. GitHub scheduled jobs are best-effort: they may start late, and collection/generation takes additional time. This is not a promise that content is ready at precisely 07:00.
 
 ## Verified on 23 December 2026
 
@@ -75,3 +75,13 @@ A current-day replacement requires migration `003_atomic_refresh.sql`. The `refr
 Public search is bounded and may be rate limited. Search-index timestamps are not publication evidence. The pipeline follows only approved public hosts and respects robots/paywall restrictions. It cannot see all news, private LinkedIn/X content, or every Substack post. HugoDécrypte's public source links are discovery leads, not copied scripts or automatic endorsements.
 
 Freshness gates reject previously published fact references, previously taught vocabulary, repeated startup developments, unchanged section bodies and photos used within the recent window. Every nonempty section must pass before publication. The reader never adds legacy fallback photos to an edition that has none.
+
+## Automatic morning recovery
+
+Each scheduled slot runs the same retrieval, generation, evidence audit and validation path with retry recovery enabled. A failed reservation can be reclaimed; a runner killed by the 20-minute Actions timeout leaves a reservation that can be recovered only after 25 minutes. Recovery compares the date, status and ownership token before deletion, so a newer reservation cannot be erased. Saved drafts and active work are preserved. A validated automated draft can resume publication without another model request.
+
+Once today's edition is published, later slots make no AI calls and do not replace its facts or photos. They still rebuild public snapshots idempotently, which recovers an earlier database-publication success followed by a failed export or Git push. Identical snapshots do not create another Pages deployment. The schedules provide at most four generation attempts per day, each capped at four physical AI requests (at most 16 total, excluding explicit manual tests/runs). No paid fallback or new service is enabled, and quota errors never trigger an immediate request loop. The existing provider account must remain on its free tier.
+
+Every retry retains the same coverage, freshness, source, numerical and evidence-audit gates. It never lowers requirements just to get a green run. Automated evidence checks do not establish perfect factual accuracy; corrections and source review remain necessary for public reporting. If every attempt fails, the last successful edition retains its original date and publication timestamp. GitHub scheduling and upstream availability remain best-effort.
+
+For a live recovery check, run the workflow with `verify_retries`: it creates only private, far-future disposable generation-log rows, verifies that active work is preserved, recovers an expired reservation and two failed attempts, checks that new claims succeed, then deletes its own test rows. It makes no AI requests and does not create or publish editions.

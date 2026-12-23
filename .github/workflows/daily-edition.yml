@@ -3,8 +3,18 @@ on:
   schedule:
     - cron: '0 7 * * *'
       timezone: Europe/Paris
+    - cron: '30 7 * * *'
+      timezone: Europe/Paris
+    - cron: '0 8 * * *'
+      timezone: Europe/Paris
+    - cron: '0 9 * * *'
+      timezone: Europe/Paris
   workflow_dispatch:
     inputs:
+      verify_retries:
+        description: Test failed/expired reservation recovery using private disposable rows, no AI or public changes
+        type: boolean
+        default: false
       retry_failed:
         description: Explicitly retry a failed current-day generation slot
         type: boolean
@@ -72,7 +82,8 @@ jobs:
       AI_API_KEY: ${{ secrets.AI_API_KEY }}
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
-      RETRY_FAILED: ${{ inputs.retry_failed }}
+      RETRY_FAILED: ${{ github.event_name == 'schedule' || inputs.retry_failed }}
+      VERIFY_RETRIES: ${{ inputs.verify_retries }}
       VERIFY_TEST_RUN: ${{ inputs.verify_test_run }}
       VERIFY_REFRESH: ${{ inputs.verify_refresh }}
       PUBLISH_TEST_RUN: ${{ inputs.publish_test_run }}
@@ -103,7 +114,9 @@ jobs:
       - name: Retrieve, validate and auto-publish daily edition
         shell: bash
         run: |
-          if [ -n "$VERIFY_TEST_RUN" ]; then
+          if [ "$VERIFY_RETRIES" = "true" ]; then
+            python -m backend.verify_retries
+          elif [ -n "$VERIFY_TEST_RUN" ]; then
             if [ "$VERIFY_REFRESH" = "true" ]; then
               python -m backend.verify_publication review-input/automation-result.json --refresh
             else
@@ -131,10 +144,10 @@ jobs:
             python -m backend.automation
           fi
       - name: Export published content to public CDN snapshots
-        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == ''
+        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true
         run: python -m backend.export_public
       - name: Publish only generated public snapshots
-        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == ''
+        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true
         shell: bash
         run: |
           git config user.name 'github-actions[bot]'
@@ -154,4 +167,4 @@ jobs:
           retention-days: 3
       - name: Failure notice
         if: failure()
-        run: echo '::error::Daily Dose run failed. Last published edition remains available. Inspect Supabase generation_logs and workflow notifications.'
+        run: echo '::error::Daily Dose run failed. Last published edition remains available. Scheduled recovery runs at 07:30, 08:00 and 09:00 Europe/Paris; each retains all validation gates. If all attempts fail, the previous dated edition remains visible. Inspect workflow notifications.'

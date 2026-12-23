@@ -194,7 +194,8 @@ def main():
         print('Already published for '+day+'; duplicate run makes no AI calls');return
     claimed=False
     if args.retry_failed and not args.test_live:
-        request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')
+        from backend.retries import recover_retry_slot
+        recover_retry_slot(db,day,now,request)
     if not args.test_live:
         claim='claim_refresh' if args.refresh_today and current else 'claim_generation'
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
