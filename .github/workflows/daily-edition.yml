@@ -75,6 +75,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      checks: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: editorial
@@ -156,6 +157,8 @@ jobs:
       - name: Publish only generated public snapshots
         if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -164,7 +167,14 @@ jobs:
             git commit -m 'Publish validated Daily Dose CDN snapshots'
             git pull --rebase origin main
             git push origin HEAD:main
+          elif python -m backend.verify_delivery --redeploy-needed; then
+            git commit --allow-empty -m 'Retry Daily Dose public delivery without regenerating content'
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
+      - name: Verify the edition is live on Cloudflare
+        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true
+        run: python -m backend.verify_delivery
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

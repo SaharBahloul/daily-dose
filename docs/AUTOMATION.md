@@ -85,3 +85,7 @@ Once today's edition is published, later slots make no AI calls and do not repla
 Every retry retains the same coverage, freshness, source, numerical and evidence-audit gates. It never lowers requirements just to get a green run. Automated evidence checks do not establish perfect factual accuracy; corrections and source review remain necessary for public reporting. If every attempt fails, the last successful edition retains its original date and publication timestamp. GitHub scheduling and upstream availability remain best-effort.
 
 For a live recovery check, run the workflow with `verify_retries`: it creates only private, far-future disposable generation-log rows, verifies that active work is preserved, recovers an expired reservation and two failed attempts, checks that new claims succeed, then deletes its own test rows. It makes no AI requests and does not create or publish editions.
+
+## Verify production delivery
+
+A successful database save is followed by public export and an actual production check: `/data/index.json` and its immutable edition must match the expected date, path and publication timestamp. The workflow waits up to four minutes for delivery. If a later recovery slot finds committed data missing from production and no Pages build running, it makes one empty deployment commit to retry Cloudflare without regenerating content. The ordinary four scheduled slots bound these retries; no Cloudflare API token or paid service is added. This does not repair incorrect Cloudflare account configuration or guarantee provider uptime.
