@@ -43,6 +43,6 @@ class ValidationTests(unittest.TestCase):
   with self.assertRaises(ValueError):validate(e,s,'2026-12-22',1)
  def test_provider_failure_has_no_retry(self):
   with patch.dict('os.environ',AI_PROVIDER='groq',AI_MODEL='test',AI_API_KEY='test'),patch('backend.pipeline.request',side_effect=RuntimeError('quota')) as call:
-   with self.assertRaises(RuntimeError):generate([],'2026-12-22',dict(max_calls=1,max_retries=0,max_input_chars=10000,max_output_tokens=100),[])
+   with self.assertRaises(RuntimeError):generate([],'2026-12-22',dict(max_calls=1,max_retries=0,max_input_chars=20000,max_output_tokens=100),[])
    self.assertEqual(call.call_count,1)
 if __name__=='__main__':unittest.main()

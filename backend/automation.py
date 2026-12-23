@@ -193,12 +193,16 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
     subjects=sum(len(s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     edition['automation']['photos']={'attached':photos,'subjects':subjects,'status':'complete' if photos==subjects else 'partial'}
     if config.get('require_photo_minimum',False) and (photos<3 or photo_sections<2):raise ValueError('Insufficient licensed subject photographs: '+str(photos)+' placements across '+str(photo_sections)+' sections')
+    if config.get('require_all_story_photos',False):
+        from backend.photos import validate_required
+        edition['automation']['photos']['required_coverage']=validate_required(edition,previous)
     if photos<subjects:print('Publishing validated text with '+str(photos)+'/'+str(subjects)+' distinct licensed subject photos; no unrelated/repeated filler',flush=True)
     from backend import pipeline
     for section in edition['sections']:
         for article in section['items']:
             article.pop('evidence_quotes',None)
             article.pop('photo_query',None)
+            article.pop('photo_context_query',None)
     usage={'calls':pipeline._model_call_count or 2,'research':research_usage,'generation':usage1,'evidence_audit':usage2,'bounded_correction':repair_usage,'photos':photos,'source_counts':kinds}
     from backend.schema import validate_storage_text
     validate_storage_text(edition)
@@ -225,6 +229,8 @@ def main():
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
             if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and completed_audit(draft[0]['payload']) and config.get('auto_publish'):
+                from backend.photos import validate_required
+                validate_required(draft[0]['payload'],fetch=request)
                 db.rpc('publish_reviewed_edition',{'p_day':day});print('Resumed publication of previously validated automated draft');return
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True

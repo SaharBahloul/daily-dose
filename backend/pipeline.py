@@ -159,6 +159,8 @@ def main():
         reviewed=json.loads((ROOT/('global-edition-review.json' if args.publish_global_reviewed else 'first-edition-review.json')).read_text())
         day=reviewed['edition']['edition_date']; token=str(uuid.uuid4())
         edition=validate(reviewed['edition'],reviewed['evidence'],day)
+        from backend.photos import validate_required
+        validate_required(edition,fetch=request)
         request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')
         if not db.rpc('claim_generation',{'p_day':day,'p_token':token}): raise SystemExit('Existing edition or active claim; no overwrite')
         db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':{},'p_provider':'editorial','p_model':'human-reviewed-source-evidence'})
@@ -166,7 +168,12 @@ def main():
         print('Reviewed edition published: '+day)
         return
     if args.publish:
-        datetime.fromisoformat(args.publish); db.rpc('publish_reviewed_edition',{'p_day':args.publish}); print('Reviewed draft published'); return
+        datetime.fromisoformat(args.publish)
+        from backend.photos import validate_required
+        rows=request(db.url+'editions?edition_date=eq.'+args.publish+'&status=eq.draft&select=payload',headers=db.headers)
+        if not rows:raise ValueError('No reviewed draft to publish')
+        validate_required(rows[0]['payload'],fetch=request)
+        db.rpc('publish_reviewed_edition',{'p_day':args.publish}); print('Reviewed draft published'); return
     day=datetime.now(ZoneInfo('Europe/Paris')).date().isoformat(); token=str(uuid.uuid4())
     if args.retry_failed:
         request(db.url+'generation_logs?edition_date=eq.'+day+'&status=eq.failed',headers=db.headers,method='DELETE')

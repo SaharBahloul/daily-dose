@@ -119,7 +119,14 @@ def licensed_photo(page,query,request,avoid=None):
         name=page.get('title','').removeprefix('File:').split(',',1)[0].replace('_',' ').casefold()
         tokens=[t for t in re.findall(r'[a-z]+',name) if len(t)>2 and t not in ('portrait','jpg','jpeg','png','official')]
         if len(tokens)<2 or not all(t in normalized_query for t in tokens[:2]):return None
-    if any(word in media for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing','painting','engraving','lithograph','oil on canvas')):return None
+    # A building photograph can include flags, a mural or a company logo.
+    # Those incidental words in its description do not make it an illustration.
+    if any(word in filename for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing','painting','engraving','lithograph','oil on canvas','postcard','stereograph','advertisement')):return None
+    categories=m.get('Categories',{}).get('value','').lower()
+    if any(label in categories for label in ('diagrams of','logos of','maps of','paintings by','drawings of')):return None
+    if any(label in media for label in ('ai-generated','ai generated','computer-generated','midjourney','stable diffusion')):return None
+    if any(label in media for label in ('illustration','lithograph','cartoon','engraving','artist impression',"artist's impression",'magazine cover','cover art')):return None
+    if getattr(request,'modern',False) and (re.search(r'\b(?:1[0-8][0-9]{2}|19[0-8][0-9])\b',filename) or re.search(r'\b(?:[1-9]|1[0-9])(?:st|nd|rd|th) century\b',media)):return None
     license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
     if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or len(credit)>1000 or not safe_url(url,('wikimedia.org',)):return None
     if not safe_url(info.get('descriptionurl',''),('commons.wikimedia.org',)) or (license_url and not safe_url(license_url)):return None
@@ -131,7 +138,7 @@ def licensed_photo(page,query,request,avoid=None):
 
 def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=None):
     # Exact subject-page lookup does not use Commons' overloaded search index.
-    topics=[('pioneer helmet','Pioneer_Helmet'),('maradona','Diego_Maradona'),('rubio','Marco_Rubio'),('hellobetter','Psychotherapy'),('mental health','Psychotherapy'),('diabetes','Glucose_meter'),('oviva','Glucose_meter'),('benghazi','Benghazi'),('vingroup','Vinhomes_Central_Park'),('vincity','Vinhomes_Central_Park'),('federal reserve','Marriner_S._Eccles_Federal_Reserve_Board_Building'),('high street','High_street'),('boarded-up shops','High_street'),('bird flu','Domestic_turkey'),('solar farm','Photovoltaic_power_station'),('wind farm','Wind_farm')]
+    topics=[('myoelectric','i-LIMB'),('i-limb','i-LIMB'),('bionic','i-LIMB'),('restaurant','Restaurant'),('telemedicine','Telehealth'),('computer server','Server_room'),('united nations headquarters','Headquarters_of_the_United_Nations'),('congreso','Congress_of_Deputies'),('berlaymont','Berlaymont_building'),('pioneer helmet','Pioneer_Helmet'),('maradona','Diego_Maradona'),('rubio','Marco_Rubio'),('hellobetter','Psychotherapy'),('mental health','Psychotherapy'),('diabetes','Glucose_meter'),('oviva','Glucose_meter'),('benghazi','Benghazi'),('vingroup','Vinhomes_Central_Park'),('vincity','Vinhomes_Central_Park'),('federal reserve','Marriner_S._Eccles_Federal_Reserve_Board_Building'),('high street','High_street'),('boarded-up shops','High_street'),('bird flu','Domestic_turkey'),('solar farm','Photovoltaic_power_station'),('wind farm','Wind_farm')]
     topic=next((title for word,title in topics if word in subject),None)
     candidates=list(dict.fromkeys(([reference_title] if reference_title else [])+([topic] if topic else [])+[query.replace(' ','_')]))
     for title in candidates[:2]:
@@ -161,6 +168,7 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=
                         if tokens and not all(t in page.get('title','').replace('_',' ').casefold() for t in tokens):continue
                     try:
                         photo=licensed_photo(page,summary.get('title',query),request,avoid)
+                        if not photo and not reference_title:photo=licensed_photo(page,query,request,avoid)
                         if photo:candidates.append(photo)
                         if len(candidates)>=3:break
                     except Exception:continue
@@ -173,9 +181,9 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=
                 if photo_id(photo) not in (avoid or set()):return photo
     return None
 
-def openverse_photo(query,request,avoid,subject=None):
+def openverse_photo(query,request,avoid,subject=None,_page=1):
     """Independent free image index; licenses are rechecked on Commons itself."""
-    params=dict(q=query,source='wikimedia',page_size=8,mature='false')
+    params=dict(q=query,source='wikimedia',page_size=20,page=_page,mature='false',license='by,by-sa,cc0,pdm')
     data=request('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=12)
     titles=[];pageids=[]
     for image in data.get('results',[]):
@@ -188,7 +196,7 @@ def openverse_photo(query,request,avoid,subject=None):
     # Openverse commonly returns stable Commons curid links rather than File:
     # URLs. Resolve their numeric IDs through the same bounded metadata API;
     # license, filename relevance and destination checks still run below.
-    selectors=([{'titles':'|'.join(titles[:8])}] if titles else [])+([{'pageids':'|'.join(pageids[:8])}] if pageids else [])
+    selectors=([{'titles':'|'.join(titles[:20])}] if titles else [])+([{'pageids':'|'.join(pageids[:20])}] if pageids else [])
     for selector in selectors:
         params=dict(action='query',format='json',**selector,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
         files=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
@@ -197,46 +205,10 @@ def openverse_photo(query,request,avoid,subject=None):
                 photo=licensed_photo(page,query,request,avoid)
                 if photo:return photo
             except Exception:continue
+    if _page==1 and data.get('page_count',1)>1:
+        return openverse_photo(query,request,avoid,subject,_page=2)
     return None
 
-def attach_photos(edition,evidence,request,limit=24,used_images=None):
-    """Use explicit topic queries from supported articles; verify license and HTTP reachability."""
-    from backend.freshness import photo_id
-    started=time.monotonic();avoid=set(used_images or []);sources={s['id']:s for s in evidence};cache={};direct_cache={};calls=0;last_openverse=0;openverse_available=True
-    library=json.loads((Path(__file__).parent/'context-photo-library.json').read_text())
-    manifest=json.loads((Path(__file__).parent/'article-photos.json').read_text())
-    groups=[s['items'] for s in edition['sections'] if s['name']!='English Vocabulary']
-    ordered=[articles[i] for i in range(max((len(g) for g in groups),default=0)) for articles in groups if i<len(articles)]
-    for article in ordered:
-        if time.monotonic()-started>180:break
-        known=next((manifest[sources[r]['url']] for r in article['source_ids'] if sources[r]['url'] in manifest),None)
-        article.pop('image',None)
-        if known and photo_id(known) not in avoid:article['image']=known;avoid.add(photo_id(known));continue
-        query=(article.get('photo_query','').strip() or article['headline'])[:90]
-        subject=(article['headline']+' '+query+' '+' '.join(sources[r].get('title','') for r in article['source_ids'])).casefold()
-        fallback=next((x['photo'] for x in library if any(word in subject for word in x['keywords'])),None)
-        if fallback and photo_id(fallback) not in avoid:article['image']=fallback;avoid.add(photo_id(fallback));continue
-        if not query or len(query)>90 or calls>=limit:continue
-        cache_key=(query,subject)
-        if cache_key not in cache:
-            calls+=1;cache[cache_key]=None
-            reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
-            if reference:cache[cache_key]=direct_subject_photo(query,subject,request,direct_cache,reference,avoid)
-            params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=3,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
-            try:
-                data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose)'},timeout=15)
-                if isinstance(data,bytes):data=json.loads(data)
-                for p in ([] if cache[cache_key] else data.get('query',{}).get('pages',{}).values()):
-                    photo=licensed_photo(p,query,request,avoid)
-                    if photo:cache[cache_key]=photo;break
-            except Exception:pass
-            reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
-            if not cache[cache_key]:cache[cache_key]=direct_subject_photo(query,subject,request,direct_cache,reference,avoid)
-            if not cache[cache_key] and openverse_available:
-                try:
-                    if last_openverse:time.sleep(max(0,3.2-(time.monotonic()-last_openverse)))
-                    last_openverse=time.monotonic();cache[cache_key]=openverse_photo(query,request,avoid,subject)
-                except Exception as exc:
-                    if getattr(exc,'code',None)==429:openverse_available=False
-        if cache[cache_key] and photo_id(cache[cache_key]) not in avoid:article['image']=cache[cache_key];avoid.add(photo_id(cache[cache_key]))
-    return edition
+def attach_photos(edition,evidence,request,limit=32,used_images=None,preserve_existing=False):
+    from backend.photos import attach
+    return attach(edition,evidence,request,limit,used_images,preserve_existing)

@@ -46,6 +46,8 @@ def main():
     db=Database();rows=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=payload,published_at',headers=db.headers)
     if not rows or rows[0]['published_at']!=review['expected_published_at']:raise ValueError('Published revision changed; correction review must be renewed')
     edition=apply_review(rows[0]['payload'],review,now);token=str(uuid.uuid4())
+    from backend.photos import validate_required
+    validate_required(edition,fetch=request)
     if not db.rpc('claim_refresh',{'p_day':day,'p_token':token}):raise ValueError('Another publication is running')
     try:
         db.rpc('publish_refresh',{'p_day':day,'p_token':token,'p_expected_published_at':rows[0]['published_at'],'p_payload':edition,'p_usage':{'calls':0,'editorial_corrections':len(review['edits'])},'p_provider':'editorial-review','p_model':'source-check-no-generation'})

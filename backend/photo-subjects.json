@@ -1,0 +1,26 @@
+[
+  {
+    "pattern": "\\bbionic\\b|\\bprosthetic|\\bmyoelectric\\b",
+    "query": "i-limb",
+    "caption": "Technology context: an i-Limb bionic prosthetic hand. This is not the featured startup's own product or announcement.",
+    "files": ["File:I-Limb.jpg", "File:I-Limb (2608250622).jpg"]
+  },
+  {
+    "pattern": "\\bbionic\\b|\\bprosthetic|\\bmyoelectric\\b",
+    "query": "VINCENT",
+    "caption": "Technology context: a Vincent Systems bionic hand. This is not the featured startup's own product or announcement.",
+    "files": ["File:VINCENT Systems VINCENTevolution5 01.jpg", "File:VINCENTevolution4 transparent blau.jpg", "File:VINCENT Systems VINCENTpartial4 black-black 01.jpg", "File:VINCENTevolution5 M LINKS mit Flex-Verkleidung black-blue 02.143.jpg"]
+  },
+  {
+    "pattern": "\\btelemedicine\\b|\\bdigital healthcare\\b|\\bmedical consultation\\b",
+    "query": "telemedicine",
+    "caption": "Technology context: a remote medical consultation in Mexico, photographed by Intel Free Press. This is not the featured startup's personnel or announcement.",
+    "files": ["File:Telemedicine Consult.jpg"]
+  },
+  {
+    "pattern": "\\bartificial intelligence\\b|\\bai\\b|\\bsoftware\\b|\\bcomputer server\\b",
+    "query": "server racks",
+    "caption": "Technology context: computer server racks. This is not the featured startup's own infrastructure or a photograph of its announcement.",
+    "files": ["File:NOIRLab HQ Server Racks (6V6A0375-CC).jpg", "File:Front of server racks at NERSC.jpg", "File:Servers in a Rack.jpg", "File:Server Rack (54126210834).jpg"]
+  }
+]

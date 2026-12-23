@@ -11,6 +11,10 @@ on:
       timezone: Europe/Paris
   workflow_dispatch:
     inputs:
+      test_photos:
+        description: Complete every current news/startup photograph in a preview, with no prose changes or AI calls
+        type: boolean
+        default: false
       verify_public_sources:
         description: Test public newsletter feeds, social-linked discovery and real AI source-scope review without publishing
         type: boolean
@@ -101,6 +105,7 @@ jobs:
       EXPORT_ONLY: ${{ inputs.export_only }}
       REFRESH_TODAY: ${{ inputs.refresh_today }}
       TEST_LIVE: ${{ inputs.test_live }}
+      TEST_PHOTOS: ${{ inputs.test_photos }}
       PUBLISH_GLOBAL_REVIEWED: ${{ inputs.publish_global_reviewed }}
       PUBLISH_FIRST_REVIEWED: ${{ inputs.publish_first_reviewed }}
       COLLECT_ONLY: ${{ inputs.collect_only }}
@@ -127,6 +132,8 @@ jobs:
         run: |
           if [ "$VERIFY_PUBLIC_SOURCES" = "true" ]; then
             python -m backend.verify_public_sources
+          elif [ "$TEST_PHOTOS" = "true" ]; then
+            python -m backend.refresh_photos
           elif [ "$VERIFY_RETRIES" = "true" ]; then
             python -m backend.verify_retries
           elif [ "$PUBLISH_EDITORIAL_REVIEW" = "true" ]; then
@@ -159,10 +166,10 @@ jobs:
             python -m backend.automation
           fi
       - name: Export published content to public CDN snapshots
-        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
+        if: success() && inputs.test_photos != true && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
         run: python -m backend.export_public
       - name: Publish only generated public snapshots
-        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
+        if: success() && inputs.test_photos != true && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -180,7 +187,7 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Verify the edition is live on Cloudflare
-        if: success() && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
+        if: success() && inputs.test_photos != true && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
         run: python -m backend.verify_delivery
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

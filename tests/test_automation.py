@@ -7,6 +7,11 @@ from backend.automation import budget,quality,run_pipeline,normalize_sections,su
 from backend.retrieval import safe_url,text_only,attach_photos
 ROOT=Path(__file__).resolve().parents[1]
 class AutomationTests(unittest.TestCase):
+ def complete_test_photos(self,edition,*args,**kwargs):
+  for section in edition['sections']:
+   if section['name']=='English Vocabulary':continue
+   for article in section['items']:
+    article['image']={'url':'https://upload.wikimedia.org/'+article['id']+'.jpg','source_url':'https://commons.wikimedia.org/wiki/File:'+article['id']+'.jpg','credit':'Test photographer','caption':'Test subject photograph','alt':'Test subject','license':'CC BY 4.0','license_url':'https://creativecommons.org/licenses/by/4.0/'}
  def setUp(self):
   self.clock=patch('backend.retrieval.time.sleep');self.clock.start();self.addCleanup(self.clock.stop)
  def fixture(self):
@@ -127,8 +132,8 @@ class AutomationTests(unittest.TestCase):
   with self.assertRaises(ValueError):validate_storage_text({'bad\x00key':'value'})
  def test_direct_licensed_photo_survives_search_outage(self):
   from backend.retrieval import attach_photos
-  a={'headline':'Pioneer Helmet','photo_query':'Pioneer Helmet','source_ids':['s']}
-  edition={'sections':[{'name':'World Today','items':[{'headline':'An unpictured report','photo_query':'No matching subject '+str(i),'source_ids':['s']} for i in range(5)]},{'name':'Two Facts of the Day','items':[a]}]}
+  a={'id':'pioneer-helmet','headline':'Pioneer Helmet','photo_query':'Pioneer Helmet','source_ids':['s']}
+  edition={'sections':[{'name':'World Today','items':[{'id':'unpictured-'+str(i),'headline':'An unpictured report','photo_query':'No matching subject '+str(i),'source_ids':['s']} for i in range(5)]},{'name':'Two Facts of the Day','items':[a]}]}
   def get(url,**kwargs):
    if kwargs.get('method')=='HEAD':return b''
    if '/page/summary/Pioneer_Helmet' in url:return {'title':'Pioneer Helmet','originalimage':{'source':'https://upload.wikimedia.org/wikipedia/commons/b/b3/Pioneer_Helmet.jpg'}}
@@ -143,7 +148,7 @@ class AutomationTests(unittest.TestCase):
   config=json.loads((ROOT/'backend/config.json').read_text());config['max_input_chars']=200000
   gen=Mock(return_value=(copy.deepcopy(e),{}))
   audit=Mock(side_effect=[(incomplete,{}),(copy.deepcopy(e),{})])
-  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos'),patch.object(pipeline,'_model_call_count',2):
+  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos',side_effect=self.complete_test_photos),patch.object(pipeline,'_model_call_count',2):
    result,_,_=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},gen,audit)
   self.assertEqual(gen.call_count,1);self.assertEqual(audit.call_count,2);self.assertEqual(result['automation']['evidence_audit']['status'],'completed')
  def test_unavailable_audit_cannot_reach_photo_or_publication_stage(self):
@@ -170,7 +175,7 @@ class AutomationTests(unittest.TestCase):
   calls=[]
   def gen(*args):calls.append('generation');return copy.deepcopy(e),{'tokens':1}
   def audit(*args):calls.append('audit');return copy.deepcopy(e),{'tokens':1}
-  with patch('backend.automation.collect_sources',return_value=s):
+  with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.attach_photos',side_effect=self.complete_test_photos):
    result,_,usage=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k: {},gen,audit)
   self.assertEqual(calls,['generation','audit']);self.assertEqual(usage['calls'],2)
   self.assertGreaterEqual(usage['photos'],3)

@@ -285,11 +285,12 @@
   ],
   "auto_publish": true,
   "min_world_regions": 4,
-  "max_photo_lookups": 24,
+  "max_photo_lookups": 32,
   "thinking_level": "LOW",
   "request_timeout_seconds": 300,
   "include_on_this_day": true,
   "require_photo_minimum": true,
+  "require_all_story_photos": true,
   "discovery": {
     "enabled": true,
     "max_queries": 5,

@@ -2,7 +2,7 @@
 STR={'type':'string'}
 ARTICLE={'type':'object','properties':{
  'id':STR,'category':STR,'headline':STR,'summary':STR,'context':STR,'why_it_matters':STR,
- 'event_date':{'type':['string','null']},'region':STR,'photo_query':STR,
+ 'event_date':{'type':['string','null']},'region':STR,'photo_query':STR,'photo_context_query':STR,
  'term':STR,'translation':STR,'example':STR,'usage_context':STR,'synonyms':STR,'common_mistake':STR,
  'source_ids':{'type':'array','items':STR},
  'evidence_quotes':{'type':'array','items':{'type':'object','properties':{'source_id':STR,'quote':STR},'required':['source_id','quote']}}
@@ -48,7 +48,7 @@ def with_evidence(evidence):
     sections={}
     vocabulary={'term','translation','example','usage_context','synonyms','common_mistake'}
     for name in names:
-        fields={key:value for key,value in properties.items() if (key not in vocabulary or name=='English Vocabulary') and (key!='region' or name=='World Today') and (key!='photo_query' or name!='English Vocabulary')}
+        fields={key:value for key,value in properties.items() if (key not in vocabulary or name=='English Vocabulary') and (key!='region' or name=='World Today') and (key not in ('photo_query','photo_context_query') or name!='English Vocabulary')}
         sections[name]={'type':'array','items':{'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}}
         # Vocabulary definitions are educational language knowledge tied to
         # retrieved usage. Encode the existing quota so an otherwise supported
@@ -68,7 +68,7 @@ def resolve_quotes(edition,evidence):
     sources={s['id']:s for s in evidence}
     for section in edition.get('sections',[]):
         for article in section.get('items',[]):
-            for field in ['headline','summary','context','why_it_matters','photo_query','term','translation','example','usage_context','synonyms','common_mistake']:
+            for field in ['headline','summary','context','why_it_matters','photo_query','photo_context_query','term','translation','example','usage_context','synonyms','common_mistake']:
                 if isinstance(article.get(field),str):article[field]=html.unescape(article[field])
             if not article.get('evidence_quotes'):raise ValueError('No retrieved citations')
             article['source_ids']=list(dict.fromkeys(q.get('source_id') for q in article['evidence_quotes']))
