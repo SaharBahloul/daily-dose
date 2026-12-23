@@ -63,6 +63,13 @@ class AutomationTests(unittest.TestCase):
   e,_=self.fixture();e['sections'].reverse();normalized=normalize_sections(e)
   self.assertEqual(normalized['sections'][0]['name'],'World Today')
   self.assertEqual(len(normalized['sections'][0]['items']),5)
+ def test_repeated_startup_is_removed_before_ai_audit(self):
+  e,s=self.fixture();item=e['sections'][1]['items'][0];lookup={row['id']:row for row in s}
+  from backend.freshness import canonical_url
+  used=[canonical_url(lookup[r]['url']) for r in item['source_ids']]
+  filtered,notes=supported_draft(e,s,e['edition_date'],{'startup_urls':used})
+  self.assertNotIn(item['id'],[a['id'] for a in filtered['sections'][1]['items']])
+  self.assertTrue(any(item['id'] in n and 'Previously published startup' in n for n in notes))
  def test_unknown_sections_are_not_silently_accepted(self):
   e,_=self.fixture();e['sections'][0]['name']='Made up'
   with self.assertRaises(ValueError):normalize_sections(e)

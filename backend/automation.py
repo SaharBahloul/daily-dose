@@ -18,7 +18,7 @@ def budget(evidence,previous,config):
     priority={r['id'] for r in references}
     startup_candidates=[r for r in evidence if r.get('allowed_startup_report')]
     startup_candidates.sort(key=lambda r:not bool(re.search(r'\b(raises?|raised|secures?|funding|seed|series [a-z]|launches|unveils|acquires|wins|breakthrough)\b',r.get('title',''),re.I)))
-    reporting=[r for r in evidence if r.get('allowed_current_news')][:5]+startup_candidates[:4]
+    reporting=[r for r in evidence if r.get('allowed_current_news')][:5]+startup_candidates[:6]
     reporting=[r for r in reporting if r['id'] not in priority]
     priority.update(r['id'] for r in reporting)
     ordered=references+reporting+[r for r in evidence if r['id'] not in priority]
@@ -120,6 +120,7 @@ def supported_draft(edition,evidence,day,previous=None):
                 if item['id'] in ids or key in headlines:raise ValueError('Duplicate article ID or headline')
                 if section['name']=='English Vocabulary' and any(not isinstance(item.get(f),str) or not item[f].strip() for f in ['term','translation','example','usage_context']):raise ValueError('Incomplete vocabulary')
                 if section['name']=='English Vocabulary' and term_keys(item['term']).intersection({key for term in previous.get('terms',[]) for key in term_keys(term)}|set(previous.get('all_term_keys',[]))):raise ValueError('Previously taught vocabulary; choose a new term')
+                if section['name']=='Startup Radar' and not any(lookup[r].get('kind') in ('startup','innovation') and canonical_url(lookup[r]['url']) not in previous.get('startup_urls',[]) for r in item['source_ids']):raise ValueError('Previously published startup development or missing startup report; choose an unused allowed_startup_report=true source')
                 if section['name']=='Two Facts of the Day' and {canonical_url(lookup[r]['url']) for r in item['source_ids']}.intersection(set(previous.get('fact_urls',[]))|set(previous.get('all_fact_urls',[]))):raise ValueError('Previously published fact reference; choose a new fact')
                 ids.add(item['id']);headlines.add(key);kept.append(item)
             except (ValueError,TypeError,KeyError) as exc:
@@ -148,6 +149,10 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
         age=(datetime.fromisoformat(day).date()-datetime.fromisoformat(row['published_at']).astimezone(PARIS).date()).days
         row['allowed_current_news']=row.get('kind')=='world' and 0<=age<2
         row['allowed_startup_report']=row.get('kind') in ('startup','innovation') and 0<=age<7 and canonical_url(row['url']) not in previous.get('startup_urls',[])
+    # Already-covered startup reports are not candidates for this daily
+    # selection. Keeping them in the finite evidence budget tempted the model
+    # to reuse them and crowded out genuinely unused developments.
+    collected=[r for r in collected if r.get('kind') not in ('startup','innovation') or r['allowed_startup_report']]
     evidence=budget(collected,previous,config)
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
