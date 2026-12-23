@@ -89,6 +89,14 @@ class AutomationTests(unittest.TestCase):
   from backend.pipeline import numeric_tokens
   self.assertIn('6',numeric_tokens('Six healthcare professionals were sentenced.'))
   self.assertNotIn('7',numeric_tokens('Six healthcare professionals were sentenced.'))
+ def test_year_only_dates_keep_precision_and_require_evidence(self):
+  e,s=self.fixture();a=e['sections'][0]['items'][0];a['event_date']='2008'
+  for source in s:
+   if source['id'] in a['source_ids']:source['title']='A reference to events in 2008'
+  quality(e,s,e['edition_date'],dict(minimum_articles=5))
+  self.assertIsNone(a['event_date']);self.assertEqual(a['event_year'],2008)
+  a['event_date']='1999'
+  with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))
  def test_no_retry_on_quota_exhaustion(self):
   import urllib.error
   from backend import pipeline

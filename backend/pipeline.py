@@ -56,6 +56,13 @@ def validate(edition, evidence, day, minimum=5):
                 ages=[(datetime.fromisoformat(day).date()-datetime.fromisoformat(sources[ref]['published_at']).astimezone(ZoneInfo('Europe/Paris')).date()).days for ref in refs]
                 if any(age<0 for age in ages) or not any(age<window for age in ages):raise ValueError('Stale evidence for '+item['id']+'; current-event evidence must be within '+str(window)+' calendar dates')
             event=item.get('event_date')
+            if isinstance(event,str) and re.fullmatch(r'\d{4}',event):
+                # Historical references often give only a year. Preserve that
+                # precision rather than inventing a January 1 event date.
+                if int(event)>int(day[:4]):raise ValueError('Future event')
+                year_evidence=' '.join(sources[r].get('title','')+' '+sources[r]['text'] for r in refs)
+                if event not in numeric_tokens(year_evidence):raise ValueError('Unsupported event year')
+                item['event_year']=int(event);item['event_date']=None;event=None
             if event and datetime.fromisoformat(event).date()>datetime.fromisoformat(day).date(): raise ValueError('Future event')
             if section['name']=='Real Earnings' and not any(sources[r]['primary'] for r in refs): raise ValueError('Earnings need primary evidence')
             text=' '.join(str(item.get(f,'')) for f in ['headline','summary','context','why_it_matters'])
