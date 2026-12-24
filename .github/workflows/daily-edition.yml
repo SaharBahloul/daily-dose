@@ -207,4 +207,4 @@ jobs:
           retention-days: 3
       - name: Failure notice
         if: failure()
-        run: echo '::error::Daily Dose run failed. Last published edition remains available. Scheduled recovery runs at 07:30, 08:00 and 09:00 Europe/Paris; each retains all validation gates. If all attempts fail, the previous dated edition remains visible. Inspect workflow notifications.'
+        run: echo '::error::Daily Dose run failed. Last published edition remains available. Scheduled recovery runs at 07:30 and hourly through 23:00 Europe/Paris; each retains all validation gates. If all attempts fail, the previous dated edition remains visible. Inspect workflow notifications.'
