@@ -130,7 +130,7 @@ def supported_draft(edition,evidence,day,previous=None):
     if notes:print('Discarded unsupported/incomplete items: '+str(len(notes)),flush=True)
     return draft,notes
 
-def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
+def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on_validated=None):
     collected=collect_sources(config,now,request)
     research_usage={}
     if research:
@@ -186,6 +186,13 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
         raise
     edition['automation']['evidence_audit']={'status':'completed','scope':'content, figures, dates, source identity and provenance','source_policy':'public-platforms-v1','same_provider':True}
+    if on_validated:
+        pending=copy.deepcopy(edition)
+        for section in pending['sections']:
+            for article in section['items']:
+                article.pop('image',None);article.pop('evidence_quotes',None)
+        pending['automation']['photos']={'status':'pending'}
+        on_validated(pending)
     print('Content and source audit passed; attaching licensed photographs',flush=True)
     attach_photos(edition,evidence,request,config.get('max_photo_lookups',24),used_images=previous.get('used_images',[]))
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
@@ -212,6 +219,31 @@ def completed_audit(edition):
     audit=edition.get('automation',{}).get('evidence_audit',{})
     return isinstance(audit,dict) and audit.get('status')=='completed' and audit.get('source_policy')=='public-platforms-v1'
 
+def resume_photo_draft(payload,db,day,now,previous,config,fetch):
+    from backend.photos import validate_required
+    from backend.media_review import body_digest
+    from backend.schema import validate_storage_text
+    from urllib.parse import urlencode
+    if payload.get('edition_date')!=day or not completed_audit(payload):raise ValueError('Only a current audited private draft may resume')
+    stamp=payload['automation']['generated_at'];age=(now-datetime.fromisoformat(stamp)).total_seconds()
+    if not 0<=age<=21600:raise ValueError('Audited draft expired; review before replacing it')
+    edition=copy.deepcopy(payload);before=body_digest(edition)
+    attach_photos(edition,edition['sources'],fetch,config['max_photo_lookups'],used_images=previous.get('used_images',[]),preserve_existing=True)
+    coverage=validate_required(edition,previous)
+    if body_digest(edition)!=before:raise ValueError('Photo retry changed audited content')
+    for section in edition['sections']:
+        for article in section['items']:
+            article.pop('photo_query',None);article.pop('photo_context_query',None);article.pop('evidence_quotes',None)
+    edition['automation']['photos']={'status':'complete_for_required','required_coverage':coverage,'checked_at':now.isoformat()}
+    validate_storage_text(edition)
+    filters=urlencode({'edition_date':'eq.'+day,'status':'eq.draft','payload->automation->>generated_at':'eq.'+stamp})
+    changed=fetch(db.url+'editions?'+filters,data={'payload':edition},headers={**db.headers,'Prefer':'return=representation'},method='PATCH')
+    if not isinstance(changed,list) or len(changed)!=1:raise ValueError('Private draft changed; refusing to overwrite it')
+    db.rpc('publish_reviewed_edition',{'p_day':day})
+    rows=fetch(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=payload',headers=db.headers)
+    if not rows or rows[0]['payload']!=edition:raise ValueError('Resumed draft publication could not be verified')
+    return edition
+
 def main():
     from backend.pipeline import Database,request,generate
     parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');parser.add_argument('--refresh-today',action='store_true');args=parser.parse_args()
@@ -229,21 +261,26 @@ def main():
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
             if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and completed_audit(draft[0]['payload']) and config.get('auto_publish'):
-                from backend.photos import validate_required
-                validate_required(draft[0]['payload'],fetch=request)
-                db.rpc('publish_reviewed_edition',{'p_day':day});print('Resumed publication of previously validated automated draft');return
+                resume_photo_draft(draft[0]['payload'],db,day,now,previous,config,request)
+                print('Resumed audited private draft and published complete photos; zero new AI calls.');return
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):
         extra='EVIDENCE AUDIT: Check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Review publisher identity, author, publication date, source scope, sponsorship and whether the evidence is primary reporting or analysis. Newsletters marked requires_corroboration cannot support a claim alone; another retrieved publisher must actually support that claim. platform_references are public links reported by the cited publisher, not post contents independently retrieved or verified. Do not infer credibility from follower counts or verification badges, and do not claim access to private, paid or unread material. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
         return generate(evidence,day,config,previous,extra_prompt=extra)
+    validated_content=None
+    def retain_content(payload):
+        nonlocal validated_content
+        validated_content=payload
+        Path('artifacts').mkdir(exist_ok=True)
+        Path('artifacts/audited-content.json').write_text(json.dumps({'status':'audited_content','edition':payload},indent=2))
     try:
         research_fn=None
         if config.get('discovery',{}).get('enabled'):
             from backend.discovery import research as discover
             from backend.pipeline import model_request
             research_fn=lambda seed,now,previous,cfg,req:discover(seed,now,previous,cfg,req,model_request)
-        edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit,research_fn)
+        edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit,research_fn,on_validated=retain_content)
         Path('artifacts').mkdir(exist_ok=True)
         # Do not publish full evidence or private credentials as public repository files/artifacts.
         result={'status':'validated_test' if args.test_live else 'validated_candidate','base_publication':current['published_at'] if current else None,'edition':edition,'usage':usage}
@@ -273,6 +310,12 @@ def main():
         frames=traceback.extract_tb(exc.__traceback__)
         print('Failure locations: '+', '.join(Path(f.filename).name+':'+str(f.lineno)+' '+f.name for f in frames[-4:]),file=sys.stderr)
         if claimed:
+            if validated_content is not None and not current:
+                try:
+                    from backend import pipeline
+                    db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':validated_content,'p_usage':{'calls':pipeline._model_call_count,'status':'photos_pending'},'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
+                    print('Audited content retained privately; next recovery retries photographs without another AI generation.',flush=True)
+                except Exception:pass
             try:db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__+': '+(str(exc)[:160] if isinstance(exc,ValueError) else 'request failed')})
             except Exception:pass
         print('AUTOMATION FAILED: '+type(exc).__name__+': '+(str(exc)[:250] if isinstance(exc,ValueError) else str(getattr(exc,'code','request failed')))+'; last successful edition preserved',file=sys.stderr)

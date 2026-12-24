@@ -116,7 +116,10 @@ def model_request(url,data,headers,config):
                     except Exception:pass
                 raise
             print('AI service temporarily unavailable; one bounded retry',file=sys.stderr)
-            time.sleep(2)
+            delay=exc.headers.get('Retry-After','20') if exc.headers else '20'
+            try:delay=min(60,max(2,int(delay)))
+            except (TypeError,ValueError):delay=20
+            time.sleep(delay)
 
 def generate(evidence,day,config,previous,extra_prompt=""):
     provider=os.environ['AI_PROVIDER']; model=os.environ['AI_MODEL']; key=os.environ['AI_API_KEY']

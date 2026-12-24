@@ -38,7 +38,7 @@ def queries(article,sources):
     for query in explicit+context:
         if isinstance(query,str):
             query=query.strip()
-            if 2<=len(query)<=80 and len(query.split())<=9 and query.casefold() not in {q.casefold() for q in result}:result.append(query)
+            if 2<=len(query)<=80 and len(query.split())<=9 and not re.search(r'\b(chart|diagram|illustration|infographic|interface|rendering)\b',query,re.I) and query.casefold() not in {q.casefold() for q in result}:result.append(query)
     return result[:4]
 
 def valid_photo(photo):
@@ -93,6 +93,8 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
     optional=[a for s in edition['sections'] if s['name'] not in REQUIRED|{'English Vocabulary'} for a in s['items']]
     plans={};assigned=set()
     subjects=json.loads((ROOT/'photo-subjects.json').read_text());pool_pages=None
+    cached_path=ROOT/'photo-cache.json'
+    cached=json.loads(cached_path.read_text()) if cached_path.exists() else {}
     def pool_photo(article,query):
         nonlocal pool_pages
         text=' '.join(str(article.get(k,'')) for k in ('headline','summary','context','category')).lower()
@@ -101,6 +103,12 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
         specific=[row for row in applicable if row['query']!='server racks']
         applicable=specific or applicable
         if not applicable:return None
+        for row in applicable:
+            for photo in cached.get(row['query'],[]):
+                if not valid_photo(photo) or photo_id(photo) in avoid:continue
+                try:fetch(photo['url'],headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
+                except Exception:continue
+                return copy.deepcopy(photo)
         if pool_pages is None:
             titles=list(dict.fromkeys(title for row in subjects for title in row['files']))[:40]
             params=dict(action='query',format='json',titles='|'.join(titles),prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
@@ -134,9 +142,14 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
                 if round_>=len(choices):continue
                 query=choices[round_];key=query.casefold();photo=None
                 fetch.modern=article['id'] in startups
+                for candidate in cached.get(key,[]):
+                    if not valid_photo(candidate) or photo_id(candidate) in avoid:continue
+                    try:fetch(candidate['url'],headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
+                    except Exception:continue
+                    photo=copy.deepcopy(candidate);break
                 subject=(article['headline']+' '+query).lower()
                 reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
-                if round_>0 or not article.get('photo_query'):photo=pool_photo(article,query)
+                if not photo and (round_>0 or not article.get('photo_query')):photo=pool_photo(article,query)
                 if not photo:photo=direct_subject_photo(query,subject,fetch,direct,reference,avoid)
                 if not photo:
                     params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=6,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
