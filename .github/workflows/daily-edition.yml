@@ -1,14 +1,9 @@
 name: Daily edition
 on:
   schedule:
-    - cron: '0 7 * * *'
-      timezone: Europe/Paris
-    - cron: '30 7 * * *'
-      timezone: Europe/Paris
-    - cron: '0 8 * * *'
-      timezone: Europe/Paris
-    - cron: '0 9 * * *'
-      timezone: Europe/Paris
+    # UTC triggers cover both Paris offsets; the gate selects Paris slots.
+    - cron: '0 5-8 * * *'
+    - cron: '30 5,6 * * *'
   workflow_dispatch:
     inputs:
       test_photos:
@@ -78,8 +73,19 @@ concurrency:
   group: daily-dose-generation
   cancel-in-progress: false
 jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      due: ${{ steps.window.outputs.due }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: window
+        run: python3 -m backend.schedule_gate
   edition:
-    if: github.ref == 'refs/heads/main'
+    needs: schedule
+    if: github.ref == 'refs/heads/main' && needs.schedule.outputs.due == 'true'
     permissions:
       contents: write
       actions: read
