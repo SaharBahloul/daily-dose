@@ -232,6 +232,12 @@ def resume_photo_draft(payload,db,day,now,previous,config,fetch):
     if payload.get('edition_date')!=day or not completed_audit(payload):raise ValueError('Only a current audited private draft may resume')
     stamp=payload['automation']['generated_at'];age=(now-datetime.fromisoformat(stamp)).total_seconds()
     if not 0<=age<=21600:raise ValueError('Audited draft expired; review before replacing it')
+    if config.get('publish_text_first',False):
+        validate_storage_text(payload)
+        db.rpc('publish_reviewed_edition',{'p_day':day})
+        rows=fetch(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=payload',headers=db.headers)
+        if not rows or rows[0]['payload']!=payload:raise ValueError('Text-first publication could not be verified')
+        return copy.deepcopy(payload)
     edition=copy.deepcopy(payload);before=body_digest(edition)
     if not config.get('publish_text_first',False):
         attach_photos(edition,edition['sources'],fetch,config['max_photo_lookups'],used_images=previous.get('used_images',[]),preserve_existing=True)

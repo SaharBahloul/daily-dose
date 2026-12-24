@@ -25,6 +25,12 @@ class DraftResumeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'missing'):
                 resume_photo_draft(self.payload(),db,'2026-12-24',datetime(2026,12,24,8,tzinfo=timezone.utc),{}, {'max_photo_lookups':32},fetch)
         fetch.assert_not_called();db.rpc.assert_not_called()
+    def test_text_first_uses_existing_publication_rpc_without_table_write_or_photo_calls(self):
+        payload=self.payload();db=Mock(url='https://example.supabase.co/rest/v1/',headers={});fetch=Mock(return_value=[{'payload':payload}])
+        with patch('backend.automation.attach_photos') as images:
+            result=resume_photo_draft(payload,db,'2026-12-24',datetime(2026,12,24,8,tzinfo=timezone.utc),{}, {'publish_text_first':True},fetch)
+        self.assertEqual(result,payload);images.assert_not_called();self.assertEqual(fetch.call_count,1)
+        self.assertNotIn('method',fetch.call_args.kwargs);db.rpc.assert_called_once_with('publish_reviewed_edition',{'p_day':'2026-12-24'})
     def test_changed_private_draft_cannot_be_overwritten_or_published(self):
         db=Mock(url='https://example.supabase.co/rest/v1/',headers={});fetch=Mock(return_value=[])
         with patch('backend.automation.attach_photos',side_effect=self.attach):
