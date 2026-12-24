@@ -105,5 +105,47 @@
       "license": "CC BY 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0"
     }
+  ],
+  "berlaymont building": [
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Berlaymont_building_%28DSCF7542-DSCF7548%29.jpg/1280px-Berlaymont_building_%28DSCF7542-DSCF7548%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "Berlaymont building \u2014 context photograph",
+      "caption": "Context photograph: This photo of immovable heritage has been taken in the Brussels Capital Region. This image does not document the reported development.",
+      "credit": "Trougnouf (Benoit Brummer)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Berlaymont_building_(DSCF7542-DSCF7548).jpg",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Berlaymont_building_1974.jpg/1280px-Berlaymont_building_1974.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "Berlaymont building \u2014 context photograph",
+      "caption": "Context photograph: The Berlaymont building in Brussels in 1974. This image does not document the reported development.",
+      "credit": "European Commission",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Berlaymont_building_1974.jpg",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0"
+    }
+  ],
+  "united nations security council chamber": [
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Barack_Obama_chairs_a_United_Nations_Security_Council_meeting.jpg/1280px-Barack_Obama_chairs_a_United_Nations_Security_Council_meeting.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "United Nations Security Council \u2014 context photograph",
+      "caption": "Context photograph: United States President Barack Obama chairs a United Nations Security Council meeting at U.N. Headquarters in New York, N.Y., Sept. 24, 2009.. This image does not document the reported development.",
+      "credit": "White House (Pete Souza) / Maison Blanche (Pete Souza)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Barack_Obama_chairs_a_United_Nations_Security_Council_meeting.jpg",
+      "license": "Public domain",
+      "license_url": ""
+    }
+  ],
+  "restaurant dining room": [
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Hurrem_Sultan_Turkish_Restaurant.jpg/1280px-Hurrem_Sultan_Turkish_Restaurant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "Restaurant \u2014 context photograph",
+      "caption": "Context photograph: Hurrem Sultan Turkish Restaurant, Khan-Uul, Ulaanbaatar, Mongolia. This image does not document the reported development.",
+      "credit": "Chongkian",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hurrem_Sultan_Turkish_Restaurant.jpg",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
   ]
 }

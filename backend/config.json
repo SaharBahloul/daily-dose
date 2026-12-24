@@ -57,7 +57,7 @@
     },
     {
       "url": "https://www.balderton.com/feed/",
-      "publisher": "Balderton Capital — investor announcement",
+      "publisher": "Balderton Capital \u2014 investor announcement",
       "kind": "startup",
       "approved": true,
       "permission_note": "Public investor announcement facts only in original concise explanations; no article or image republication; investment claims attributed.",
@@ -158,7 +158,7 @@
     },
     {
       "url": "https://www.ycombinator.com/blog/rss",
-      "publisher": "Y Combinator — official blog",
+      "publisher": "Y Combinator \u2014 official blog",
       "kind": "startup",
       "approved": true,
       "permission_note": "Read publisher-provided RSS title and short excerpt for original factual news explanation with source attribution and links. No full article text, source images or copied paragraphs are republished; no restricted page retrieval.",
@@ -171,7 +171,7 @@
     },
     {
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
-      "publisher": "BBC News — World",
+      "publisher": "BBC News \u2014 World",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -184,7 +184,7 @@
     },
     {
       "url": "https://www.lemonde.fr/en/international/rss_full.xml",
-      "publisher": "Le Monde — International",
+      "publisher": "Le Monde \u2014 International",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -197,7 +197,7 @@
     },
     {
       "url": "https://www.france24.com/en/rss",
-      "publisher": "France 24 — English",
+      "publisher": "France 24 \u2014 English",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -210,7 +210,7 @@
     },
     {
       "url": "https://www.lemonde.fr/en/le-monde-africa/rss_full.xml",
-      "publisher": "Le Monde — Africa",
+      "publisher": "Le Monde \u2014 Africa",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -223,7 +223,7 @@
     },
     {
       "url": "https://www.lemonde.fr/en/americas/rss_full.xml",
-      "publisher": "Le Monde — Americas",
+      "publisher": "Le Monde \u2014 Americas",
       "kind": "world",
       "approved": true,
       "permission_note": "Read public publisher-provided RSS headline and short excerpt as evidence for original attributed factual explanations. No full article retrieval, copied article paragraphs, source images or paywall access.",
@@ -236,7 +236,7 @@
     },
     {
       "url": "https://www.oneusefulthing.org/feed",
-      "publisher": "One Useful Thing — Substack analysis",
+      "publisher": "One Useful Thing \u2014 Substack analysis",
       "publisher_group": "oneusefulthing",
       "kind": "analysis",
       "adapter": "substack_public_rss",
@@ -252,7 +252,7 @@
     },
     {
       "url": "https://www.understandingai.org/feed",
-      "publisher": "Understanding AI — Substack analysis",
+      "publisher": "Understanding AI \u2014 Substack analysis",
       "publisher_group": "understandingai",
       "kind": "analysis",
       "adapter": "substack_public_rss",
@@ -268,7 +268,7 @@
     },
     {
       "url": "https://newsletter.pragmaticengineer.com/feed",
-      "publisher": "The Pragmatic Engineer — Substack analysis",
+      "publisher": "The Pragmatic Engineer \u2014 Substack analysis",
       "publisher_group": "pragmaticengineer",
       "kind": "analysis",
       "adapter": "substack_public_rss",
@@ -289,8 +289,9 @@
   "thinking_level": "LOW",
   "request_timeout_seconds": 300,
   "include_on_this_day": true,
-  "require_photo_minimum": true,
-  "require_all_story_photos": true,
+  "require_photo_minimum": false,
+  "require_all_story_photos": false,
+  "publish_text_first": true,
   "discovery": {
     "enabled": true,
     "max_queries": 5,
@@ -362,5 +363,8 @@
       "hai.stanford.edu",
       "stanford.edu"
     ]
+  },
+  "photo_provider_cooldowns": {
+    "api.openverse.org": "2026-12-25T03:53:00+00:00"
   }
 }

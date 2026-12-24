@@ -9,6 +9,13 @@ ROOT=Path(__file__).parent
 # Specific, evidence-triggered context subjects. These are search topics, not
 # claims that a photograph depicts the named company's own product or premises.
 CONTEXT=[
+ (r'\bkyiv\b|\bzaporizhzhia\b',['kyiv city']),
+ (r'\bpaktika\b',['paktika mountains']),
+ (r'\braoni\b',['raoni metuktire']),
+ (r'\bnikkolah\b',['sinterklaas']),
+ (r'\bwinter storms?\b|\bstorm.*\b(?:travel|airport|flights?)\b',['new york airport snow']),
+ (r'\bsap\b',['sap headquarters']),
+ (r'\bmoneymoon\b|\bp2p lending\b|\bpeer.to.peer lending\b',['mobile banking']),
  (r'\bsecurity council\b',['United Nations Security Council chamber']),
  (r'\beuropean union\b|\beu and israel\b',['Berlaymont building']),
  (r'\bspain\b|\bspanish\b',['Congreso de los Diputados']),
@@ -63,8 +70,11 @@ def validate_required(edition,previous=None,retained=None,fetch=None):
     return {'required':required,'covered':covered,'status':'complete','policy':'every-world-and-startup-v1'}
 
 class SearchBudget:
-    def __init__(self,fetch,limit):
-        self.fetch=fetch;self.limit=min(limit,32);self.searches=0;self.started=time.monotonic();self.last=0;self.disabled=set();self.last_wiki=0
+    def __init__(self,fetch,limit,cooldowns=None):
+        from datetime import datetime,timezone
+        self.fetch=fetch;self.limit=min(limit,32);self.searches=0;self.started=time.monotonic();self.last=0;self.disabled=set();self.last_wiki=0;self.retried=set()
+        for host,until in (cooldowns or {}).items():
+            if datetime.fromisoformat(until.replace('Z','+00:00'))>datetime.now(timezone.utc):self.disabled.add(host)
     def __call__(self,url,**kwargs):
         host=urllib.parse.urlsplit(url).hostname
         if time.monotonic()-self.started>600:raise TimeoutError('Photo search time budget exhausted')
@@ -79,13 +89,24 @@ class SearchBudget:
         try:return self.fetch(url,**kwargs)
         except Exception as exc:
             if getattr(exc,'code',None)==429:
-                self.disabled.add(host)
                 retry=getattr(exc,'headers',{}).get('Retry-After','unspecified')
+                try:delay=int(retry)
+                except (ValueError,TypeError):delay=-1
+                if 0<=delay<=30 and host not in self.retried and time.monotonic()-self.started+delay+1<600 and (host!='api.openverse.org' or self.searches<self.limit):
+                    self.retried.add(host);time.sleep(max(2,delay+1))
+                    if host=='api.openverse.org':self.searches+=1;self.last=time.monotonic()
+                    if host in ('commons.wikimedia.org','en.wikipedia.org'):self.last_wiki=time.monotonic()
+                    try:return self.fetch(url,**kwargs)
+                    except Exception as retry_error:
+                        if getattr(retry_error,'code',None)==429:self.disabled.add(host)
+                        raise
+                self.disabled.add(host)
                 print('Photo provider rate limited; stopping requests to '+host+' for this run. Retry-After: '+str(retry),flush=True)
             raise
 
 def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=False):
-    fetch=SearchBudget(request,limit);avoid=set(used_images or []);sources={s['id']:s for s in evidence};direct={};cache={}
+    settings=json.loads((ROOT/'config.json').read_text())
+    fetch=SearchBudget(request,limit,settings.get('photo_provider_cooldowns'));avoid=set(used_images or []);sources={s['id']:s for s in evidence};direct={};cache={}
     manifest=json.loads((ROOT/'article-photos.json').read_text())
     library=json.loads((ROOT/'context-photo-library.json').read_text())
     required=[a for s in edition['sections'] if s['name'] in REQUIRED for a in s['items']]

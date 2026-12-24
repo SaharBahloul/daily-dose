@@ -193,8 +193,13 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
                 article.pop('image',None);article.pop('evidence_quotes',None)
         pending['automation']['photos']={'status':'pending'}
         on_validated(pending)
-    print('Content and source audit passed; attaching licensed photographs',flush=True)
-    attach_photos(edition,evidence,request,config.get('max_photo_lookups',24),used_images=previous.get('used_images',[]))
+    print('Content and source audit passed; '+('publishing text without waiting for photos' if config.get('publish_text_first') else 'attaching licensed photographs'),flush=True)
+    if not config.get('publish_text_first',False):
+        attach_photos(edition,evidence,request,config.get('max_photo_lookups',24),used_images=previous.get('used_images',[]))
+    else:
+        for section in edition['sections']:
+            for article in section['items']:article.pop('image',None)
+        print('Text-first publication: photos are optional and cannot delay the edition.',flush=True)
     photo_sections=sum(any(a.get('image') for a in s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
     photos=sum(bool(a.get('image')) for s in edition['sections'] for a in s['items'])
     subjects=sum(len(s['items']) for s in edition['sections'] if s['name']!='English Vocabulary')
@@ -228,13 +233,15 @@ def resume_photo_draft(payload,db,day,now,previous,config,fetch):
     stamp=payload['automation']['generated_at'];age=(now-datetime.fromisoformat(stamp)).total_seconds()
     if not 0<=age<=21600:raise ValueError('Audited draft expired; review before replacing it')
     edition=copy.deepcopy(payload);before=body_digest(edition)
-    attach_photos(edition,edition['sources'],fetch,config['max_photo_lookups'],used_images=previous.get('used_images',[]),preserve_existing=True)
-    coverage=validate_required(edition,previous)
+    if not config.get('publish_text_first',False):
+        attach_photos(edition,edition['sources'],fetch,config['max_photo_lookups'],used_images=previous.get('used_images',[]),preserve_existing=True)
+        coverage=validate_required(edition,previous)
+    else:coverage={'status':'optional','policy':'text-first'}
     if body_digest(edition)!=before:raise ValueError('Photo retry changed audited content')
     for section in edition['sections']:
         for article in section['items']:
             article.pop('photo_query',None);article.pop('photo_context_query',None);article.pop('evidence_quotes',None)
-    edition['automation']['photos']={'status':'complete_for_required','required_coverage':coverage,'checked_at':now.isoformat()}
+    edition['automation']['photos']={'status':'optional' if config.get('publish_text_first') else 'complete_for_required','required_coverage':coverage,'checked_at':now.isoformat()}
     validate_storage_text(edition)
     filters=urlencode({'edition_date':'eq.'+day,'status':'eq.draft','payload->automation->>generated_at':'eq.'+stamp})
     changed=fetch(db.url+'editions?'+filters,data={'payload':edition},headers={**db.headers,'Prefer':'return=representation'},method='PATCH')

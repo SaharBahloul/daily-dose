@@ -25,7 +25,8 @@ def main():
             result['usage']['reviewed_media']=True
             print('Applied reviewed photograph corrections; validated text unchanged; no AI calls.')
     from backend.photos import validate_required
-    validate_required(edition,fetch=request)
+    config=json.loads((Path(__file__).parent/'config.json').read_text())
+    if config.get('require_all_story_photos',False):validate_required(edition,fetch=request)
     validate_storage_text(edition)
     db=Database();rows=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=published_at',headers=db.headers);token=str(uuid.uuid4())
     if rows and rows[0]['published_at']!=result.get('base_publication'):raise ValueError('Published edition changed since preview; no overwrite')
