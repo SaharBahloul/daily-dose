@@ -48,7 +48,7 @@ Add environment variables:
 - AI_MODEL: explicit eligible model identifier
 - SUPABASE_PUBLIC_KEY: public read-only key used for exporting published rows
 
-Enable Actions. Workflow `.github/workflows/daily-edition.yml` runs at 07:00 Europe/Paris, with recovery at 07:30, 08:00 and 09:00, using timezone-aware scheduling including DST; GitHub may delay or skip scheduled jobs under load. Keep workflows on the default branch. Check GitHub settings if scheduled workflows become inactive. Your computer need not be running. No GitHub PAT is needed by this workflow.
+Enable Actions. Workflow `.github/workflows/daily-edition.yml` runs at 07:00 Europe/Paris, with recovery at 07:30, 08:00 and 09:00, using UTC triggers and a Python Paris-time gate including DST. Enable `freshness-watchdog.yml` too: it checks actual public delivery around 07:17 and 09:17 Paris and dispatches recovery when stale, unless generation is already active. Both timers still depend on GitHub; it may delay or skip jobs under load. Keep workflows on the default branch. Check GitHub settings if scheduled workflows become inactive. Your computer need not be running. No GitHub PAT is needed by this workflow.
 
 ## 6. Daily automation and first live test
 The daily workflow now runs `backend.automation`: retrieve broad fresh evidence, generate and audit with the selected model, validate dates/figures/coverage, attach licensed photos, save and auto-publish. Start with the **test_live** manual input to test real feeds and the model without changing public content. Inspect the workflow output and automation-result artifact. Publication is refused on failed quality gates or exhausted quota. At most four physical AI requests are permitted; there is no paid fallback.
