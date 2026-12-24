@@ -66,4 +66,4 @@ def history(rows):
 
 def prompt_history(previous):
     if not isinstance(previous,dict):return {'headlines':previous}
-    return {k:previous.get(k,[]) for k in ['headlines','fact_headlines','fact_urls','startup_urls','terms']}
+    return {k:previous.get(k,[]) for k in ['headlines','fact_headlines','fact_urls','startup_urls','terms','all_term_keys']}

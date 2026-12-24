@@ -51,9 +51,9 @@ def with_evidence(evidence):
         fields={key:value for key,value in properties.items() if (key not in vocabulary or name=='English Vocabulary') and (key!='region' or name=='World Today') and (key not in ('photo_query','photo_context_query') or name!='English Vocabulary')}
         sections[name]={'type':'array','items':{'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}}
         # Vocabulary definitions are educational language knowledge tied to
-        # retrieved usage. Encode the existing quota so an otherwise supported
-        # edition cannot silently lose its fifth term during the audit.
-        if name=='English Vocabulary':sections[name].update(minItems=5,maxItems=8)
+        # retrieved usage. Generate eight candidates so invalid-item filtering can retain
+        # the publication minimum of five without repeating learned terms.
+        if name=='English Vocabulary':sections[name].update(minItems=8,maxItems=8)
     schema['properties']['sections']={'type':'object','properties':sections,'required':names,'additionalProperties':False}
     schema['additionalProperties']=False
     return schema

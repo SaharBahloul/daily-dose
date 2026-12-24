@@ -26,4 +26,15 @@ class ScheduleTests(unittest.TestCase):
     def test_a_current_index_alone_is_not_proof_of_public_delivery(self):
         fetch=Mock(side_effect=[{'latest':{'edition_date':'2026-12-24','published_at':'2026-12-24T06:10:00+00:00','path':'/data/editions/current.json'}},OSError('Not deployed')])
         self.assertFalse(live_today(self.time('2026-12-24T08:17'),fetch))
+    def test_a_complete_live_today_edition_needs_no_dispatch_or_ai(self):
+        root=Path(__file__).resolve().parents[1]/'frontend/public'
+        latest=json.loads((root/'data/index.json').read_text())['latest']
+        row=json.loads((root/latest['path'].lstrip('/')).read_text())
+        row.update(edition_date='2026-12-24',published_at='2026-12-24T06:10:00+00:00')
+        latest.update(edition_date=row['edition_date'],published_at=row['published_at'])
+        fetch=Mock(side_effect=[{'latest':latest},row])
+        self.assertEqual(recover(self.time('2026-12-24T08:17'),'SaharBahloul/daily-dose','test-token',fetch),'fresh')
+        self.assertEqual(fetch.call_count,2)
+    def test_paris_dst_change_weekends_keep_seven_am(self):
+        for clock in ('2026-03-28T06:00','2026-03-29T05:00','2026-10-24T05:00','2026-10-25T06:00'):self.assertTrue(primary_due(self.time(clock)))
 if __name__=='__main__':unittest.main()

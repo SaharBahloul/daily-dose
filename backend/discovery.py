@@ -1,5 +1,5 @@
 """AI-directed, bounded public research. Search results are leads, not evidence."""
-import hashlib,html,json,os,re,time,urllib.parse,urllib.robotparser
+import hashlib,html,json,os,re,time,urllib.parse,urllib.robotparser,urllib.error
 import xml.etree.ElementTree as ET
 from datetime import datetime,timezone
 from zoneinfo import ZoneInfo
@@ -130,7 +130,12 @@ def plan_queries(seed,previous,config,model_request,now=None):
     return queries,usage
 
 def research(seed,now,previous,config,request,model_request):
-    settings=config['discovery'];queries,usage=plan_queries(seed,previous,config,model_request,now)
+    settings=config['discovery']
+    try:queries,usage=plan_queries(seed,previous,{**config,'max_retries':0},model_request,now)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (502,503,504):raise
+        queries=[];usage={'status':'temporarily_unavailable','http_status':exc.code}
+        print('Optional query planner temporarily unavailable; keeping the remaining AI budget for generation and the mandatory audit.',flush=True)
     leads=[(url,'reference','Public reference linked by newsletter: '+s['url']) for s in seed if s.get('source_type')=='newsletter_analysis' for url in s.get('linked_evidence_urls',[])][:6]
     leads+=hugo_leads(settings,now,request);last=0;searches=0
     balanced=[]

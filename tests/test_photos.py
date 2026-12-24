@@ -6,6 +6,9 @@ def photo(n):
     return {'url':'https://upload.wikimedia.org/p'+str(n)+'.jpg','source_url':'https://commons.wikimedia.org/wiki/File:p'+str(n)+'.jpg','license':'CC BY 4.0','license_url':'https://creativecommons.org/licenses/by/4.0/','credit':'Photographer','alt':'Actual subject','caption':'Related technology, not company premises.'}
 
 class PhotoTests(unittest.TestCase):
+    def test_vocabulary_prompt_includes_terms_from_superseded_editions(self):
+        from backend.freshness import prompt_history
+        self.assertIn('benchmark',prompt_history({'terms':['consulate'],'all_term_keys':['benchmark']})['all_term_keys'])
     def edition(self):
         return {'sections':[{'name':name,'items':[{'id':name+str(i),'image':photo(i+offset)} for i in range(5)]} for name,offset in [('World Today',0),('Startup Radar',5)]]}
     def test_one_missing_story_photo_blocks_even_with_nine_other_photos(self):

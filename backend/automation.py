@@ -18,7 +18,7 @@ def budget(evidence,previous,config):
     priority={r['id'] for r in references}
     startup_candidates=[r for r in evidence if r.get('allowed_startup_report')]
     startup_candidates.sort(key=lambda r:not bool(re.search(r'\b(raises?|raised|secures?|funding|seed|series [a-z]|launches|unveils|acquires|wins|breakthrough)\b',r.get('title',''),re.I)))
-    reporting=[r for r in evidence if r.get('allowed_current_news')][:5]+startup_candidates[:6]
+    reporting=[r for r in evidence if r.get('allowed_current_news')][:7]+startup_candidates[:6]
     reporting=[r for r in reporting if r['id'] not in priority]
     priority.update(r['id'] for r in reporting)
     ordered=references+reporting+[r for r in evidence if r['id'] not in priority]
@@ -152,7 +152,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None):
     # Already-covered startup reports are not candidates for this daily
     # selection. Keeping them in the finite evidence budget tempted the model
     # to reuse them and crowded out genuinely unused developments.
-    collected=[r for r in collected if r.get('kind') not in ('startup','innovation') or r['allowed_startup_report']]
+    collected=[r for r in collected if (r.get('kind') not in ('startup','innovation') or r['allowed_startup_report']) and (r.get('kind')!='world' or r['allowed_current_news'])]
     evidence=budget(collected,previous,config)
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
