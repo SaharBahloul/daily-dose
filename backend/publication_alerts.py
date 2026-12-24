@@ -1,5 +1,5 @@
 """Deduplicated GitHub notifications, with no AI or public-edition writes."""
-import os,re
+import os,re,time
 from datetime import datetime,timezone
 from backend.pipeline import request
 from backend.schedule_gate import PARIS
@@ -37,7 +37,22 @@ def main():
     now=datetime.now(timezone.utc);repo=os.environ['GITHUB_REPOSITORY'];token=os.environ['GH_TOKEN']
     if args.test:
         print('TEST ALERT: '+notify(now,repo,token,False,test=True))
-        print('TEST RECOVERY: '+notify(now,repo,token,True,test=True))
+        # Issue listing is eventually consistent immediately after creation.
+        for attempt in range(5):
+            result=notify(now,repo,token,True,test=True)
+            if result=='recovered':break
+            time.sleep(2*(attempt+1))
+        else:raise ValueError('Test alert recovery closure was not confirmed')
+        print('TEST RECOVERY: '+result)
+        for attempt in range(5):
+            # Read-only verification avoids creating any second test issue.
+            endpoint='https://api.github.com/repos/'+repo+'/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100'
+            issues=request(endpoint,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'},timeout=20)
+            closed=[i for i in issues if i.get('title')==PREFIX+now.astimezone(PARIS).date().isoformat()+' [TEST]' and i.get('user',{}).get('login')=='github-actions[bot]' and i.get('state')=='closed']
+            if closed:break
+            time.sleep(2*(attempt+1))
+        else:raise ValueError('Test alert closed state not visible')
+        print('TEST ALERT PASSED: notification and recovery comment sent; issue closed; no AI calls or edition writes.')
     else:
         from backend.freshness_watchdog import live_today
         print('PUBLICATION ALERT: '+notify(now,repo,token,live_today(now,request)))
