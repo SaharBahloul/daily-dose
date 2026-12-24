@@ -147,5 +147,27 @@
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
     }
+  ],
+  "paktika mountains": [
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Ridges_%284244441882%29.jpg/1280px-Ridges_%284244441882%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "alt": "Landscape in Paktika province, Afghanistan. Geographic context; not the reported airstrike.",
+      "caption": "Landscape in Paktika province, Afghanistan. Geographic context; not the reported airstrike.",
+      "credit": "Afghanistan Matters from Brunssum, Netherlands",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Ridges_(4244441882).jpg",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  ],
+  "sap headquarters": [
+    {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/06/SAP_AG_Headquarter_1200.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "alt": "SAP headquarters in Walldorf, Germany. Institution context; not a photograph of an acquisition agreement.",
+      "caption": "SAP headquarters in Walldorf, Germany. Institution context; not a photograph of an acquisition agreement.",
+      "credit": "amadeusm",
+      "source_url": "https://commons.wikimedia.org/wiki/File:SAP_AG_Headquarter_1200.jpg",
+      "license": "Public domain",
+      "license_url": ""
+    }
   ]
 }

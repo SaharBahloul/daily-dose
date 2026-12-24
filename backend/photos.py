@@ -104,7 +104,7 @@ class SearchBudget:
                 print('Photo provider rate limited; stopping requests to '+host+' for this run. Retry-After: '+str(retry),flush=True)
             raise
 
-def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=False):
+def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=False,cached_only=False):
     settings=json.loads((ROOT/'config.json').read_text())
     fetch=SearchBudget(request,limit,settings.get('photo_provider_cooldowns'));avoid=set(used_images or []);sources={s['id']:s for s in evidence};direct={};cache={}
     manifest=json.loads((ROOT/'article-photos.json').read_text())
@@ -130,6 +130,7 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
                 try:fetch(photo['url'],headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
                 except Exception:continue
                 return copy.deepcopy(photo)
+        if cached_only:return None
         if pool_pages is None:
             titles=list(dict.fromkeys(title for row in subjects for title in row['files']))[:40]
             params=dict(action='query',format='json',titles='|'.join(titles),prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
@@ -171,8 +172,8 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
                 subject=(article['headline']+' '+query).lower()
                 reference=next((urllib.parse.unquote(urllib.parse.urlsplit(sources[r]['url']).path[len('/wiki/'):]) for r in article['source_ids'] if urllib.parse.urlsplit(sources[r]['url']).hostname=='en.wikipedia.org' and urllib.parse.urlsplit(sources[r]['url']).path.startswith('/wiki/')),None)
                 if not photo and (round_>0 or not article.get('photo_query')):photo=pool_photo(article,query)
-                if not photo:photo=direct_subject_photo(query,subject,fetch,direct,reference,avoid)
-                if not photo:
+                if not photo and not cached_only:photo=direct_subject_photo(query,subject,fetch,direct,reference,avoid)
+                if not photo and not cached_only:
                     params=dict(action='query',format='json',generator='search',gsrsearch='file: '+query,gsrnamespace=6,gsrlimit=6,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
                     try:
                         if key not in cache:cache[key]=fetch('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=12)
@@ -180,7 +181,7 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
                             photo=licensed_photo(page,query,fetch,avoid)
                             if photo:break
                     except Exception:pass
-                if not photo:
+                if not photo and not cached_only:
                     try:photo=openverse_photo(query,fetch,avoid)
                     except Exception:pass
                 if not photo:

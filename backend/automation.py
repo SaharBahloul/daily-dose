@@ -277,7 +277,7 @@ def main():
                 if args.prepare_only:
                     print('Audited draft already prepared privately; no duplicate AI calls or early publication.');return
                 resume_photo_draft(draft[0]['payload'],db,day,now,previous,config,request)
-                print('Resumed audited private draft and published complete photos; zero new AI calls.');return
+                print('Resumed audited private draft and published the edition; zero new AI calls.');return
             raise SystemExit('Generation already reserved; no duplicate AI request')
         claimed=True
     def audit(edition,evidence,day,config,previous):

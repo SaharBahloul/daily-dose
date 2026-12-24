@@ -50,4 +50,14 @@ class PhotoTests(unittest.TestCase):
             result=prepare(row,{},Mock(),{'max_photo_lookups':32})
         result['edition']['automation']=copy.deepcopy(e['automation'])
         self.assertEqual(body_digest(result['edition']),body_digest(e));self.assertEqual(result['usage']['calls'],0)
+class OptionalPhotoTests(unittest.TestCase):
+    def test_partial_photos_are_allowed_and_cached_mode_is_forwarded(self):
+        from backend.refresh_photos import prepare
+        edition={'sections':[{'name':'World Today','items':[{'id':'a','headline':'Story'}]}],'sources':[],'automation':{'evidence_audit':{'status':'completed','source_policy':'public-platforms-v1'}}}
+        with patch('backend.refresh_photos.attach_photos') as attach:
+            result=prepare({'payload':edition,'published_at':'2026-12-24T06:00:00Z'},{},Mock(),{'max_photo_lookups':32,'cached_photo_enrichment':True})
+        self.assertTrue(attach.call_args.kwargs['cached_only'])
+        self.assertEqual(result['usage']['required_coverage']['covered'],0)
+        self.assertEqual(result['usage']['calls'],0)
+        self.assertEqual(result['edition']['sections'],edition['sections'])
 if __name__=='__main__':unittest.main()

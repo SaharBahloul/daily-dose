@@ -209,6 +209,6 @@ def openverse_photo(query,request,avoid,subject=None,_page=1):
         return openverse_photo(query,request,avoid,subject,_page=2)
     return None
 
-def attach_photos(edition,evidence,request,limit=32,used_images=None,preserve_existing=False):
+def attach_photos(edition,evidence,request,limit=32,used_images=None,preserve_existing=False,cached_only=False):
     from backend.photos import attach
-    return attach(edition,evidence,request,limit,used_images,preserve_existing)
+    return attach(edition,evidence,request,limit,used_images,preserve_existing,cached_only)

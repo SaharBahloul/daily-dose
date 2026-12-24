@@ -1,0 +1,60 @@
+name: Optional photos after publication
+on:
+  schedule:
+    - cron: '20 5-8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+  checks: read
+concurrency:
+  group: daily-dose-optional-photos
+  cancel-in-progress: false
+jobs:
+  images:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: editorial
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - id: window
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          hour=datetime.now(ZoneInfo('Europe/Paris')).hour
+          due=os.environ['GITHUB_EVENT_NAME']!='schedule' or 7<=hour<=9
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('due='+str(due).lower()+'\n')
+          PY
+      - name: Add available photos without waiting for a full set
+        if: steps.window.outputs.due == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python -m backend.optional_photos
+      - name: Export public content
+        if: steps.window.outputs.due == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PUBLIC_KEY: ${{ vars.SUPABASE_PUBLIC_KEY }}
+        run: python -m backend.export_public
+      - name: Deploy available image additions
+        if: steps.window.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- frontend/public/data
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add optional licensed photographs after daily publication'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          python -m backend.verify_delivery

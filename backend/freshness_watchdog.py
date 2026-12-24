@@ -21,7 +21,8 @@ def live_today(now,fetch):
         payload=normalize_sections(row['payload'])
         counts=[len(s['items']) for s in payload['sections']]
         if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or counts[5]<5 or counts[6]!=2:return False
-        validate_required(payload)
+        config=json.loads((Path(__file__).parent/'config.json').read_text())
+        if config.get('require_all_story_photos',False):validate_required(payload)
         return True
     except Exception:return False
 
