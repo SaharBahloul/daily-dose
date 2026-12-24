@@ -259,7 +259,7 @@ def resume_photo_draft(payload,db,day,now,previous,config,fetch):
 
 def main():
     from backend.pipeline import Database,request,generate
-    parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');parser.add_argument('--refresh-today',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--retry-failed',action='store_true');parser.add_argument('--test-live',action='store_true');parser.add_argument('--test-persistence',action='store_true');parser.add_argument('--refresh-today',action='store_true');parser.add_argument('--prepare-only',action='store_true');args=parser.parse_args()
     config=json.loads((ROOT/'config.json').read_text());now=datetime.now(PARIS);day=now.date().isoformat();db=Database();token=str(uuid.uuid4())
     rows=request(db.url+'editions?select=edition_date,published_at,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
     previous=extend_history(history(rows),ROOT.parent/'frontend/public/data/history.json');current=next((r for r in rows if r['edition_date']==day),None)
@@ -274,6 +274,8 @@ def main():
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
             if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and completed_audit(draft[0]['payload']) and config.get('auto_publish'):
+                if args.prepare_only:
+                    print('Audited draft already prepared privately; no duplicate AI calls or early publication.');return
                 resume_photo_draft(draft[0]['payload'],db,day,now,previous,config,request)
                 print('Resumed audited private draft and published complete photos; zero new AI calls.');return
             raise SystemExit('Generation already reserved; no duplicate AI request')
@@ -298,6 +300,9 @@ def main():
         # Do not publish full evidence or private credentials as public repository files/artifacts.
         result={'status':'validated_test' if args.test_live else 'validated_candidate','base_publication':current['published_at'] if current else None,'edition':edition,'usage':usage}
         Path('artifacts/automation-result.json').write_text(json.dumps(result,indent=2))
+        if args.prepare_only:
+            db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
+            print('AUDITED EDITION PREPARED PRIVATELY '+day+'; morning publisher will release it without another AI call.');return
         if args.test_live:
             print('LIVE TEST PASSED: fresh retrieval → Gemini → separate content/source audit → deterministic validation → licensed photos')
             if args.test_persistence:

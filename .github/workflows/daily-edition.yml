@@ -4,6 +4,7 @@ on:
     # UTC triggers cover both Paris offsets; the gate selects Paris slots.
     - cron: '0 5-8 * * *'
     - cron: '30 5,6 * * *'
+    - cron: '55 4,5 * * *'
   workflow_dispatch:
     inputs:
       test_photos:
@@ -82,6 +83,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - id: window
+        env:
+          SCHEDULE_CRON: ${{ github.event.schedule }}
         run: python3 -m backend.schedule_gate
   edition:
     needs: schedule

@@ -14,8 +14,14 @@ def watchdog_due(now):
     local=now.astimezone(PARIS);minute=local.hour*60+local.minute
     return 430<=minute<450 or 550<=minute<580
 
+def prepare_due(now):
+    local=now.astimezone(PARIS);return local.hour==6
+
 def main():
-    due=os.environ.get('GITHUB_EVENT_NAME')!='schedule' or primary_due(datetime.now(timezone.utc))
+    now=datetime.now(timezone.utc);local=now.astimezone(PARIS)
+    window=prepare_due(now) if os.environ.get('PREPARE_ONLY')=='true' else primary_due(now)
+    if os.environ.get('SCHEDULE_CRON')=='55 4,5 * * *':window=local.hour==6 and local.minute>=55
+    due=os.environ.get('GITHUB_EVENT_NAME')!='schedule' or window
     with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('due='+str(due).lower()+'\n')
     print('Paris publication window: '+('due' if due else 'outside morning slots; no generation'))
 if __name__=='__main__':main()

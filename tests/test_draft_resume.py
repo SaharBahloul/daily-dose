@@ -1,9 +1,18 @@
 import copy,unittest
+import json,os,sys
+from pathlib import Path
 from datetime import datetime,timezone
 from unittest.mock import Mock,patch
 from backend.automation import resume_photo_draft
 
 class DraftResumeTests(unittest.TestCase):
+    def test_preparation_saves_a_private_draft_without_publishing(self):
+        from backend.automation import main
+        root=Path(__file__).resolve().parents[1];edition=json.loads((root/'backend/global-edition-review.json').read_text())['edition'];db=Mock(url='https://example.supabase.co/rest/v1/',headers={})
+        with patch.object(sys,'argv',['automation','--prepare-only']),patch.dict(os.environ,{'AI_PROVIDER':'test','AI_MODEL':'test'}),patch('backend.pipeline.Database',return_value=db),patch('backend.pipeline.request',return_value=[]),patch('backend.automation.run_pipeline',return_value=(edition,[],{'calls':2})):
+            main()
+        names=[c.args[0] for c in db.rpc.call_args_list]
+        self.assertIn('save_generation',names);self.assertNotIn('publish_reviewed_edition',names);self.assertNotIn('publish_refresh',names)
     def payload(self):
         return {'edition_date':'2026-12-24','sources':[],'automation':{'generated_at':'2026-12-24T07:00:00+00:00','evidence_audit':{'status':'completed','source_policy':'public-platforms-v1'}},'sections':[{'name':name,'items':[{'id':name,'headline':'The unchanged audited explanation','source_ids':[]}]} for name in ('World Today','Startup Radar')]}
     def attach(self,edition,*args,**kwargs):

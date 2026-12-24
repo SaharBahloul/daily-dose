@@ -2,10 +2,13 @@ import copy,json,unittest
 from datetime import datetime,timezone
 from pathlib import Path
 from unittest.mock import Mock
-from backend.schedule_gate import primary_due,watchdog_due
+from backend.schedule_gate import primary_due,watchdog_due,prepare_due
 from backend.freshness_watchdog import live_today,recover
 
 class ScheduleTests(unittest.TestCase):
+    def test_preparation_is_before_the_public_reading_deadline_in_both_seasons(self):
+        for clock in ('2026-12-24T05:00','2026-12-24T05:30','2026-07-01T04:00','2026-07-01T04:30'):self.assertTrue(prepare_due(self.time(clock)))
+        for clock in ('2026-12-24T04:30','2026-07-01T05:00'):self.assertFalse(prepare_due(self.time(clock)))
     def time(self,value):return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
     def test_winter_and_summer_ticks_follow_paris_without_an_early_edition(self):
         for prefix,hours in [('2026-12-24T',('06:00','06:30','07:00','08:00')),('2026-07-01T',('05:00','05:30','06:00','07:00'))]:
