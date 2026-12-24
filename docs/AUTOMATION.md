@@ -1,3 +1,5 @@
+**Current text-first policy (24 December 2026):** prepare audited drafts privately at 06:00/06:30 Paris; start publication at 06:55 to allow deployment before 07:00. Photos are optional and are not on the publication path. A saved audited draft is published through the existing service-only RPC with zero new AI calls. Source/date/figure/structure checks remain mandatory.
+
 # Daily automation
 
 The Daily edition GitHub Actions workflow starts at 07:00 **Europe/Paris**, with automatic recovery slots at **07:30, 08:00 and 09:00** in the same timezone, including daylight-saving handling. GitHub scheduled jobs are best-effort: they may start late, and collection/generation takes additional time. This is not a promise that content is ready at precisely 07:00.

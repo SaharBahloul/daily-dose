@@ -4,7 +4,7 @@ The default daily pipeline collects the approved public feeds in `backend/config
 
 ## Morning publication and recovery
 
-UTC cron ticks plus a Paris-time gate target 07:00 Europe/Paris with primary recovery at 07:30, 08:00 and 09:00, including DST. A separate UTC freshness watchdog checks actual public delivery around 07:17 and 09:17 Paris and dispatches the ordinary recovery workflow if stale and no generation is active. A healthy current edition needs no new AI call. GitHub can delay or miss schedules; these two workflows share the same platform and are not a publication-time guarantee.
+UTC cron ticks plus a Paris-time gate prepare audited private drafts at 06:00 and 06:30 Europe/Paris, then begin publication at 06:55 to allow deployment before the 07:00 reading deadline. Further checks/recovery run at 07:00, 07:30, 08:00 and 09:00, including DST. A separate UTC freshness watchdog checks actual public delivery around 07:17 and 09:17 Paris and dispatches the ordinary recovery workflow if stale and no generation is active. A healthy current edition needs no new AI call. GitHub can delay or miss schedules; these two workflows share the same platform and are not a publication-time guarantee.
 
 Active claims and saved drafts are preserved. Failed claims and claims older than 25 minutes can be recovered after the 20-minute job timeout, using ownership-token comparisons. Each generation run permits at most four physical AI requests. Optional query-planner transients do not use a second request; mandatory content/source review is never skipped. Keep provider billing disabled and free-tier quotas configured. No paid fallback is enabled.
 
@@ -12,7 +12,7 @@ Active claims and saved drafts are preserved. Failed claims and claims older tha
 
 The reader has five sections: World news, Startups, Trends & career choice, Vocabulary and Two Facts of the Day. Seven database categories are retained, grouping trends, career insights and any supported earnings item in the third reader section. Sources support all reported claims; retrieved quotations alone do not prove semantic entailment. Never pad short evidence or turn company/official announcements into established results.
 
-Every news story and startup requires a licensed, reachable and distinct photograph before publication. Related sector/technology/institution photos are labelled as context, with the photographer, source and license. See [PHOTOGRAPHS.md](PHOTOGRAPHS.md). Recent photo reuse, old startup developments, repeated facts/terms and unchanged section bodies are rejected. Vocabulary history includes previous revisions as well as visible archives; the searchable library uses public yearly snapshots.
+Photographs are optional and never delay daily text publication. Any attached photograph must have checked licensing, attribution and a relevant subject. Related sector/technology/institution photos are labelled as context, with the photographer, source and license. See [PHOTOGRAPHS.md](PHOTOGRAPHS.md). Recent photo reuse, old startup developments, repeated facts/terms and unchanged section bodies are rejected. Vocabulary history includes previous revisions as well as visible archives; the searchable library uses public yearly snapshots.
 
 ## Failures and corrections
 
