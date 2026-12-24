@@ -13,11 +13,18 @@ class ScheduleTests(unittest.TestCase):
     def test_winter_and_summer_ticks_follow_paris_without_an_early_edition(self):
         for prefix,hours in [('2026-12-24T',('06:00','06:30','07:00','08:00')),('2026-07-01T',('05:00','05:30','06:00','07:00'))]:
             for hour in hours:self.assertTrue(primary_due(self.time(prefix+hour)))
-        for clock in ('2026-12-24T05:30','2026-07-01T06:30','2026-07-01T08:00'):
+        for clock in ('2026-12-24T05:30','2026-07-01T06:30','2026-07-01T22:00'):
             self.assertFalse(primary_due(self.time(clock)))
-    def test_watchdog_checks_only_two_paris_windows_for_both_seasons(self):
+    def test_watchdog_checks_hourly_until_the_end_of_the_paris_day(self):
         for clock in ('2026-12-24T06:17','2026-12-24T08:17','2026-07-01T05:17','2026-07-01T07:17'):self.assertTrue(watchdog_due(self.time(clock)))
-        for clock in ('2026-12-24T05:17','2026-12-24T07:17','2026-07-01T08:17'):self.assertFalse(watchdog_due(self.time(clock)))
+        for clock in ('2026-12-24T05:17','2026-12-24T23:17','2026-07-01T22:17'):self.assertFalse(watchdog_due(self.time(clock)))
+    def test_late_retries_continue_through_23_paris_and_stop_at_midnight(self):
+        for clock in ('2026-12-24T09:00','2026-12-24T22:00','2026-07-01T08:00','2026-07-01T21:00'):
+            self.assertTrue(primary_due(self.time(clock)))
+        for clock in ('2026-12-24T22:17','2026-07-01T21:17'):
+            self.assertTrue(watchdog_due(self.time(clock)))
+        for clock in ('2026-12-24T23:00','2026-07-01T22:00'):
+            self.assertFalse(primary_due(self.time(clock)))
     def test_stale_site_dispatches_existing_guarded_pipeline_once(self):
         fetch=Mock(side_effect=[{'latest':{'edition_date':'2026-12-23'}},{'workflow_runs':[]},b''])
         self.assertEqual(recover(self.time('2026-12-24T08:17'),'SaharBahloul/daily-dose','test-token',fetch),'recovery_dispatched')

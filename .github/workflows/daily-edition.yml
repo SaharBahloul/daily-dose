@@ -2,7 +2,7 @@ name: Daily edition
 on:
   schedule:
     # UTC triggers cover both Paris offsets; the gate selects Paris slots.
-    - cron: '0 5-8 * * *'
+    - cron: '0 5-22 * * *'
     - cron: '30 5,6 * * *'
     - cron: '55 4,5 * * *'
   workflow_dispatch:
