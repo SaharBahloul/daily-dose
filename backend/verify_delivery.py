@@ -36,6 +36,8 @@ def deploy_retry_budget(commits,now,limit=3):
     from datetime import datetime
     from backend.schedule_gate import PARIS
     today=now.astimezone(PARIS).date()
+    if len(commits)>=100:
+        print('DEPLOY RETRY SKIP: commit history page is saturated; refusing an incomplete budget count.');return False
     count=0
     for row in commits:
         commit=row.get('commit',{})

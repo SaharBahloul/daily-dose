@@ -33,7 +33,7 @@ class DeploymentBudgetTests(unittest.TestCase):
   commit={'commit':{'message':'Retry Daily Dose public delivery without regenerating content','committer':{'date':'2026-12-25T09:00:00Z'}}}
   self.assertTrue(deploy_retry_budget([commit,commit],now));self.assertFalse(deploy_retry_budget([commit]*3,now))
   old={'commit':{'message':commit['commit']['message'],'committer':{'date':'2026-12-23T09:00:00Z'}}}
-  self.assertTrue(deploy_retry_budget([old]*10,now))
+  self.assertTrue(deploy_retry_budget([old]*10,now));self.assertFalse(deploy_retry_budget([old]*100,now))
  def test_hung_cloudflare_build_cannot_block_delivery_recovery_forever(self):
   from datetime import datetime,timedelta,timezone
   from backend.verify_delivery import redeploy_needed
