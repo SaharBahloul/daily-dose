@@ -37,6 +37,7 @@ def with_evidence(evidence):
     properties.pop('source_ids')
     for field in ['id','category','headline','summary','why_it_matters']:
         properties[field]={'type':'string','minLength':1}
+    properties['summary']={'type':'string','minLength':35}
     article['required']=list(properties)
     article['additionalProperties']=False
     # Bounded indices avoid a huge enum of quoted text in the provider schema.

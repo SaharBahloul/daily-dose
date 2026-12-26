@@ -59,7 +59,7 @@ def quality(edition,evidence,day,config,previous=None):
     sources={s['id']:s for s in evidence};regions=set();world_publishers=set();seen={}
     for section in edition['sections']:
         for a in section['items']:
-            if not isinstance(a.get('summary'),str) or len(a['summary'])<35:raise ValueError('Explanation too short')
+            if not isinstance(a.get('summary'),str) or len(a['summary'])<35:raise ValueError('Explanation too short in '+section['name']+' / '+str(a.get('id','unknown'))+': summary must contain at least 35 characters, including vocabulary definitions; expand only supported explanation or educational definition without inventing facts')
             headline=re.sub(r'\W+','',a['headline'].casefold())
             if headline in seen:raise ValueError('Duplicate headline '+repr(a['headline'])+' in '+a['id']+' and '+seen[headline]+'. Replace one with a distinct supported topic')
             seen[headline]=a['id']

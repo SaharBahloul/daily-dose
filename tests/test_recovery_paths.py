@@ -66,6 +66,11 @@ class RecoveryPaths(unittest.TestCase):
         with patch('backend.export_public.Database',return_value=self.db),patch('backend.export_public.request',return_value=[]),patch('backend.export_public.build_snapshots') as build:
             with self.assertRaisesRegex(ValueError,'previous CDN files retained'):export()
             build.assert_not_called()
+    def test_provider_schema_enforces_the_existing_summary_floor_for_every_section(self):
+        from backend.schema import with_evidence
+        schema=with_evidence([])
+        for name,section in schema['properties']['sections']['properties'].items():
+            self.assertEqual(section['items']['properties']['summary']['minLength'],35,name)
     def test_prepare_and_publish_cannot_displace_each_others_pending_runs(self):
         root=Path(__file__).resolve().parents[1]/'.github/workflows'
         import re
