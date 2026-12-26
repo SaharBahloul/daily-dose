@@ -1,6 +1,7 @@
 // Optional independent timer. No AI, DB access, UI routes, or paid bindings.
 const SITE = 'https://daily-dose-heh.pages.dev';
 const REPO = 'SaharBahloul/daily-dose';
+const PUBLIC_HEADERS = {'User-Agent':'DailyDose/1.0 (+https://github.com/SaharBahloul/daily-dose; fallback scheduler)','Accept':'application/json'};
 export function parisClock(now) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', hourCycle:'h23',
@@ -18,11 +19,11 @@ export async function tick(env,now=new Date(),fetcher=fetch) {
   if(hour<6)return 'skip: before 06:00 Paris';
   // Public failures are treated as stale, never as proof of publication.
   try {
-    const indexResponse=await fetcher(`${SITE}/data/index.json?fallback=${day}`,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
+    const indexResponse=await fetcher(`${SITE}/data/index.json?fallback=${day}`,{headers:{...PUBLIC_HEADERS,'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
     if(!indexResponse.ok)throw Error('index unavailable');
     const index=await indexResponse.json();const latest=index.latest;
     if(latest?.edition_date===day && /^\/data\/editions\/[a-zA-Z0-9._-]+\.json$/.test(latest.path)) {
-      const response=await fetcher(SITE+latest.path,{signal:AbortSignal.timeout(15000)});
+      const response=await fetcher(SITE+latest.path,{headers:PUBLIC_HEADERS,signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('edition unavailable');
       const row=await response.json();const stamp=new Date(row.published_at);
       if(row.edition_date===day && row.published_at===latest.published_at && !isNaN(stamp) && stamp<=now && parisClock(stamp).day===day && complete(row.payload))return 'healthy: no dispatch or AI';

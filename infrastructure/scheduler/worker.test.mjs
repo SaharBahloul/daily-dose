@@ -25,7 +25,10 @@ test('complete current edition stops without GitHub API calls',async()=>{
   const payload={sections:names.map((name,i)=>({name,items:Array([5,5,1,1,5,2][i]).fill({})}))};
   const latest={edition_date:'2026-12-25',published_at:'2026-12-25T05:40:00Z',path:'/data/editions/current.hash.json'};
   let calls=0;
-  const fetcher=async()=>response(++calls===1?{latest}:{...latest,payload});
+  const fetcher=async(url,args)=>{
+    assert.match(args.headers['User-Agent'],/^DailyDose\/1\.0/);assert.equal(args.headers.Authorization,undefined);
+    return response(++calls===1?{latest}:{...latest,payload});
+  };
   assert.match(await tick(env,new Date('2026-12-25T08:23Z'),fetcher),/healthy/);assert.equal(calls,2);
 });
 test('already active watchdog is not duplicated',async()=>{
