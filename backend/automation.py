@@ -235,6 +235,28 @@ def completed_audit(edition):
     audit=edition.get('automation',{}).get('evidence_audit',{})
     return isinstance(audit,dict) and audit.get('status')=='completed' and audit.get('source_policy')=='public-platforms-v1'
 
+DRAFT_MAX_AGE_SECONDS=21600
+
+def draft_expired(payload,now):
+    try:return (now-datetime.fromisoformat(payload['automation']['generated_at'])).total_seconds()>DRAFT_MAX_AGE_SECONDS
+    except (KeyError,TypeError,ValueError):return False
+
+def release_expired_draft(db,day,now,payload,fetch):
+    """Free the day held by an expired, never-published draft so a fresh one can be generated.
+
+    Every filter requires status=draft plus an age or exact-revision match, so a
+    published edition, active work or a newer draft can never be removed.
+    """
+    from datetime import timedelta
+    from urllib.parse import urlencode
+    if payload.get('edition_date')!=day or not draft_expired(payload,now):raise ValueError('Only an expired current-day draft may be released')
+    headers={**db.headers,'Prefer':'return=representation'}
+    cutoff=(now-timedelta(seconds=DRAFT_MAX_AGE_SECONDS)).isoformat()
+    # Log first: if the second request fails, the next run sees the draft and resumes here.
+    fetch(db.url+'generation_logs?'+urlencode({'edition_date':'eq.'+day,'status':'eq.draft','started_at':'lt.'+cutoff}),headers=headers,method='DELETE')
+    fetch(db.url+'editions?'+urlencode({'edition_date':'eq.'+day,'status':'eq.draft','payload->automation->>generated_at':'eq.'+payload['automation']['generated_at']}),headers=headers,method='DELETE')
+    print('Expired unpublished draft released; generating a fresh edition with every source and audit check.',flush=True)
+
 def resume_photo_draft(payload,db,day,now,previous,config,fetch):
     from backend.photos import validate_required
     from backend.media_review import body_digest
@@ -242,7 +264,7 @@ def resume_photo_draft(payload,db,day,now,previous,config,fetch):
     from urllib.parse import urlencode
     if payload.get('edition_date')!=day or not completed_audit(payload):raise ValueError('Only a current audited private draft may resume')
     stamp=payload['automation']['generated_at'];age=(now-datetime.fromisoformat(stamp)).total_seconds()
-    if not 0<=age<=21600:raise ValueError('Audited draft expired; review before replacing it')
+    if not 0<=age<=DRAFT_MAX_AGE_SECONDS:raise ValueError('Audited draft expired; review before replacing it')
     if config.get('publish_text_first',False):
         validate_storage_text(payload)
         db.rpc('publish_reviewed_edition',{'p_day':day})
@@ -283,11 +305,15 @@ def main():
             payload=draft[0]['payload']
             if payload.get('automation',{}).get('status')!='validated' or not completed_audit(payload):
                 raise SystemExit('SKIP: existing draft lacks a completed audit; refusing duplicate AI generation or unsafe publication')
-            if args.prepare_only:
-                print('SKIP: audited draft already prepared; no new AI calls.');return
-            if not config.get('auto_publish'):raise SystemExit('SKIP: automatic publication disabled; draft retained')
-            resume_photo_draft(payload,db,day,now,previous,config,request)
-            print('REUSED audited prepared edition; published with zero new AI calls.');return
+            if draft_expired(payload,now):
+                # Never publish stale content, and never let it block the rest of the day.
+                release_expired_draft(db,day,now,payload,request)
+            else:
+                if args.prepare_only:
+                    print('SKIP: audited draft already prepared; no new AI calls.');return
+                if not config.get('auto_publish'):raise SystemExit('SKIP: automatic publication disabled; draft retained')
+                resume_photo_draft(payload,db,day,now,previous,config,request)
+                print('REUSED audited prepared edition; published with zero new AI calls.');return
     claimed=False
     if args.retry_failed and not args.test_live:
         from backend.retries import recover_retry_slot,RetryDeferred
