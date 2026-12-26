@@ -36,3 +36,19 @@ test('already active watchdog is not duplicated',async()=>{
 test('no public HTTP trigger is exposed',async()=>{
   const worker=(await import('./worker.mjs')).default;assert.equal((await worker.fetch()).status,404);
 });
+test('live connection verification dispatches only the read-only workflow mode',async()=>{
+  const {runScheduled}=await import('./worker.mjs');
+  const now=new Date('2026-12-26T17:00:00Z');const calls=[];
+  const fetcher=async(url,args)=>{calls.push([url,args]);return response(calls.length===1?{workflow_runs:[]}:{});};
+  const result=await runScheduled({cron:'* * * * *'},{...env,FALLBACK_VERIFY_UNTIL:'2026-12-26T17:20:00Z'},now,fetcher);
+  assert.match(result,/verification dispatched/);assert.equal(calls.length,2);
+  assert.deepEqual(JSON.parse(calls[1][1].body),{ref:'main',inputs:{verify_only:'true'}});
+  assert.ok(calls.every(([url])=>url.startsWith('https://api.github.com/')));
+});
+test('temporary verification expires automatically and never becomes minute-by-minute recovery',async()=>{
+  const {runScheduled}=await import('./worker.mjs');
+  for(const stamp of [undefined,'invalid','2026-12-26T16:59:00Z','2026-12-26T18:00:00Z']){
+    const result=await runScheduled({cron:'* * * * *'},{...env,FALLBACK_VERIFY_UNTIL:stamp},new Date('2026-12-26T17:00Z'),()=>{throw Error('must not fetch');});
+    assert.match(result,/expired/);
+  }
+});

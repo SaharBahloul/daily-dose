@@ -4,6 +4,10 @@ on:
     - cron: '19,49 * * * *'
   workflow_dispatch:
     inputs:
+      verify_only:
+        description: Read-only external timer authorization test; no recovery, AI, alerts or publication writes
+        type: boolean
+        default: false
       test_alert:
         description: Send a clearly marked test notification and close it; no content or AI changes
         type: boolean
@@ -38,14 +42,26 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('due='+str(due).lower()+'\n')
           PY
       - name: Verify today's public edition and recover missed generation
-        if: steps.window.outputs.due == 'true' && inputs.test_alert != true
+        if: steps.window.outputs.due == 'true' && inputs.test_alert != true && inputs.verify_only != true
         env:
           GH_TOKEN: ${{ github.token }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLIC_KEY: ${{ vars.SUPABASE_PUBLIC_KEY }}
         run: python -m backend.freshness_watchdog
+      - name: Verify external timer authorization without publication
+        if: inputs.verify_only == true
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime,timezone
+          from backend.freshness_watchdog import live_today
+          from backend.pipeline import request
+          print('FALLBACK AUTHORIZATION VERIFIED: real external workflow dispatch received; actor='+os.environ['GITHUB_ACTOR'])
+          print('PUBLIC EDITION CHECK: '+('current and complete' if live_today(datetime.now(timezone.utc),request) else 'not confirmed current'))
+          print('READ-ONLY TEST PASSED: no recovery dispatch, no AI calls, no database writes, no export and no alerts.')
+          PY
       - name: Notify owner of a missed edition or recovery
-        if: always() && steps.window.outputs.due == 'true'
+        if: always() && steps.window.outputs.due == 'true' && inputs.verify_only != true
         env:
           GH_TOKEN: ${{ github.token }}
           TEST_ALERT: ${{ inputs.test_alert }}

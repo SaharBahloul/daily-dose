@@ -9,3 +9,7 @@ __pycache__/
 .venv/
 artifacts/
 *.log
+
+.wrangler/
+.dev.vars
+.dev.vars.*

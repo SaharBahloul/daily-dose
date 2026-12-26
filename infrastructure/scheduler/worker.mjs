@@ -28,6 +28,10 @@ export async function tick(env,now=new Date(),fetcher=fetch) {
       if(row.edition_date===day && row.published_at===latest.published_at && !isNaN(stamp) && stamp<=now && parisClock(stamp).day===day && complete(row.payload))return 'healthy: no dispatch or AI';
     }
   } catch { /* Continue to guarded GitHub recovery. Never print provider bodies. */ }
+  return dispatchWatchdog(env,now,fetcher,false);
+}
+
+export async function dispatchWatchdog(env,now=new Date(),fetcher=fetch,verifyOnly=false) {
   if(!env.GITHUB_ACTIONS_TOKEN)throw Error('Missing private GitHub Actions token');
   const headers={'Authorization':`Bearer ${env.GITHUB_ACTIONS_TOKEN}`,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'DailyDose-independent-scheduler'};
   const root=`https://api.github.com/repos/${REPO}/actions/workflows/freshness-watchdog.yml`;
@@ -35,11 +39,22 @@ export async function tick(env,now=new Date(),fetcher=fetch) {
   if(!running.ok)throw Error('Cannot inspect watchdog runs; HTTP '+running.status);
   const runs=await running.json();
   if((runs.workflow_runs||[]).some(r=>['queued','in_progress','waiting','pending','requested'].includes(r.status) && now-new Date(r.run_started_at||r.created_at)<1800000))return 'skip: watchdog already active';
-  const response=await fetcher(root+'/dispatches',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({ref:'main'}),signal:AbortSignal.timeout(15000)});
+  const response=await fetcher(root+'/dispatches',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(verifyOnly?{ref:'main',inputs:{verify_only:'true'}}:{ref:'main'}),signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error('Watchdog dispatch failed; HTTP '+response.status);
-  return 'dispatched: guarded watchdog handles DB reuse, retries and alerts';
+  return verifyOnly?'verification dispatched: read-only GitHub workflow; zero AI or edition writes':'dispatched: guarded watchdog handles DB reuse, retries and alerts';
 }
+
+export function verificationActive(env,now) {
+  const until=Date.parse(env.FALLBACK_VERIFY_UNTIL||'');
+  return Number.isFinite(until) && until>now.getTime() && until-now.getTime()<=30*60*1000;
+}
+export async function runScheduled(event,env,now=new Date(),fetcher=fetch) {
+  const verify=verificationActive(env,now);
+  if(event.cron==='* * * * *' && !verify)return 'verification expired: temporary test tick skipped';
+  return verify?dispatchWatchdog(env,now,fetcher,true):tick(env,now,fetcher);
+}
+
 export default {
-  async scheduled(_event,env,ctx) {ctx.waitUntil(tick(env).then(result=>console.log(result)));},
+  async scheduled(_event,env,ctx) {ctx.waitUntil(runScheduled(_event,env).then(result=>console.log(result)));},
   async fetch() {return new Response('Not found',{status:404});},
 };
