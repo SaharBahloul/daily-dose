@@ -8,9 +8,17 @@ The current code removes restrictive gates and moves ticks away from the top of 
 
 ## Activation status
 
-**Implemented and tested, not deployed automatically.** This workspace has no Cloudflare API/OAuth deployment credentials or Wrangler login. No external credential has been created or copied. Do not treat this fallback as active until the deployment below and a live dispatch test succeed.
+**Activated and verified on December 26, 2026.** The `daily-dose-recovery-timer` Worker is deployed on the existing account with zero paid subscriptions. Cron is `23,53 * * * *`, with Paris time/DST handling in code. `GITHUB_ACTIONS_TOKEN` is an encrypted Worker secret; its value was never read or logged by the assistant. Public Worker and preview URLs are disabled.
 
-## Activate using Workers Free only
+A real Cloudflare scheduled event at **17:09 UTC** authenticated to GitHub and started [read-only verification run 51980378800](https://github.com/SaharBahloul/daily-dose/actions/runs/51980378800). GitHub confirmed the external dispatch, checked the complete public edition and skipped recovery, AI, database writes, exports and alerts. Cloudflare reported `outcome: ok`, no exceptions and 2 ms CPU time. The complete public edition and publication timestamp were compared unchanged before/after.
+
+After the test, the temporary minute tick and `FALLBACK_VERIFY_UNTIL` flag were removed. The production version is `e61dc73f-8856-4864-be5e-fde7b149b140`, with only the normal 30-minute schedule and the encrypted GitHub secret. The timer runs in Cloudflare when the laptop is off. Renew the GitHub token before the expiry shown in GitHub; keep its access limited to this repository and Actions read/write.
+
+## Safe connection testing
+
+The watchdog has a `verify_only` input that performs only a public read and a confirmation log. A short-lived `FALLBACK_VERIFY_UNTIL` flag can make the Worker dispatch that verification instead of recovery. The flag expires within 30 minutes. The test-only minute tick refuses to run recovery after expiry. Remove temporary triggers and the flag immediately after testing; do not add persistent frequent recovery triggers. Normal missing-edition behavior and duplicate suppression remain covered by eight Worker tests.
+
+## Redeployment and credential rotation on Workers Free
 
 1. In the existing Cloudflare account, confirm **Workers Free**. Do not upgrade or enable paid services. The timer has no paid bindings or database, runs 48 tiny checks/day, and exposes no HTTP trigger.
 2. In GitHub → Settings → Developer settings → Fine-grained personal access tokens, create an expiring token restricted to **SaharBahloul/daily-dose**. Grant **Actions: Read and write** only (metadata read is implicit). Set an expiry reminder and rotate before expiry. Never paste the token into chat, frontend settings, commits, or workflow logs.
