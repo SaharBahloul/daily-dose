@@ -18,11 +18,15 @@ class AutomationTests(unittest.TestCase):
   r=json.loads((ROOT/'backend/global-edition-review.json').read_text());e=r['edition'];sources=r['evidence']
   for s in sources:s['kind']='world'
   for a in e['sections'][1]['items']:
+   a['event_date']=e['edition_date']
    for source in sources:
     if source['id'] in a['source_ids']:source['kind']='startup'
   for a,region in zip(e['sections'][0]['items'],['Asia','Middle East','Africa','Europe','Latin America']):a['region']=region
   for a in e['sections'][5]['items']:a['usage_context']='An educational example in today’s edition.'
   return e,sources
+ def test_old_startup_event_cannot_pass_using_a_freshly_published_source(self):
+  e,s=self.fixture();e['sections'][1]['items'][0]['event_date']='2026-01-01'
+  with self.assertRaisesRegex(ValueError,'development date outside'):quality(e,s,e['edition_date'],dict(minimum_articles=5))
  def test_all_five_sections_required(self):
   e,s=self.fixture();e['sections'][1]['items']=[]
   with self.assertRaises(ValueError):quality(e,s,e['edition_date'],dict(minimum_articles=5))

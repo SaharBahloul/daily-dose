@@ -48,6 +48,15 @@ def normalize_sections(edition):
     edition['sections']=[mapped[name] for name in SECTIONS]
     return edition
 
+def retrospective_startup(source):
+    return bool(re.search(r"year.in.review|year.end.review|a look back|\b20\d{2} story\b|the people we met|to watch in 20\d{2}",source.get('title',''),re.I))
+
+def startup_event_current(article,day):
+    try:
+        event=datetime.fromisoformat(article.get('event_date') or '').date()
+        return 0<=(datetime.fromisoformat(day).date()-event).days<7
+    except (ValueError,TypeError):return False
+
 def quality(edition,evidence,day,config,previous=None):
     from backend.pipeline import validate
     from backend.schema import validate_storage_text
@@ -71,7 +80,9 @@ def quality(edition,evidence,day,config,previous=None):
                 if a.get('region') not in ['Europe','Africa','Asia','Middle East','North America','Latin America','Global']:raise ValueError('Missing world region')
                 regions.add(a['region']);world_publishers.update(sources[r]['publisher'] for r in a['source_ids'])
                 if not any(sources[r].get('kind')=='world' and 0<=(datetime.fromisoformat(day).date()-datetime.fromisoformat(sources[r]['published_at']).astimezone(PARIS).date()).days<2 for r in a['source_ids']):raise ValueError('News lacks fresh world evidence for '+a['id'])
-            if section['name']=='Startup Radar' and not any(sources[r].get('kind') in ['startup','innovation'] for r in a['source_ids']):raise ValueError('Startup lacks startup evidence')
+            if section['name']=='Startup Radar':
+                if not any(sources[r].get('kind') in ['startup','innovation'] and not retrospective_startup(sources[r]) for r in a['source_ids']):raise ValueError('Startup lacks recent development evidence; annual retrospectives are not fresh announcements')
+                if not startup_event_current(a,day):raise ValueError('Startup development date outside previous seven calendar dates for '+a['id']+'; replace it with a genuinely recent supported funding/product/development, not a recently published retrospective')
             if section['name']=='English Vocabulary':
                 for f in ['term','translation','example','usage_context']:
                     if not isinstance(a.get(f),str) or not a[f].strip():raise ValueError('Missing vocabulary '+f)
@@ -148,7 +159,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     for row in collected:
         age=(datetime.fromisoformat(day).date()-datetime.fromisoformat(row['published_at']).astimezone(PARIS).date()).days
         row['allowed_current_news']=row.get('kind')=='world' and 0<=age<2
-        row['allowed_startup_report']=row.get('kind') in ('startup','innovation') and 0<=age<7 and canonical_url(row['url']) not in previous.get('startup_urls',[])
+        row['allowed_startup_report']=row.get('kind') in ('startup','innovation') and 0<=age<7 and canonical_url(row['url']) not in previous.get('startup_urls',[]) and not retrospective_startup(row)
     # Already-covered startup reports are not candidates for this daily
     # selection. Keeping them in the finite evidence budget tempted the model
     # to reuse them and crowded out genuinely unused developments.

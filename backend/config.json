@@ -323,6 +323,62 @@
       "fetch_article": true,
       "fetch_article_max": 4,
       "max_items": 20
+    },
+    {
+      "url": "https://techcrunch.com/feed/",
+      "publisher": "TechCrunch — public reporting",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
+    },
+    {
+      "url": "https://www.geekwire.com/feed/",
+      "publisher": "GeekWire",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
+    },
+    {
+      "url": "https://e27.co/feed/",
+      "publisher": "e27 — Southeast Asia",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
+    },
+    {
+      "url": "https://inc42.com/feed/",
+      "publisher": "Inc42 — India",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
     }
   ],
   "auto_publish": true,
@@ -383,7 +439,10 @@
       "ycombinator.com",
       "siliconcanals.com",
       "techcabal.com",
-      "startupdaily.net"
+      "startupdaily.net",
+      "geekwire.com",
+      "e27.co",
+      "inc42.com"
     ],
     "public_platform_queries": [
       {

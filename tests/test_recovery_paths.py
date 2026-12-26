@@ -71,6 +71,12 @@ class RecoveryPaths(unittest.TestCase):
         schema=with_evidence([])
         for name,section in schema['properties']['sections']['properties'].items():
             self.assertEqual(section['items']['properties']['summary']['minLength'],35,name)
+    def test_startup_freshness_uses_event_date_not_recent_retrospective_date(self):
+        from backend.automation import retrospective_startup,startup_event_current
+        self.assertTrue(retrospective_startup({'title':'TechCabal’s 2026 story: The people we met and things we built'}))
+        for date in ('2026-01-01','2026-02-01','2026-12-18',None):self.assertFalse(startup_event_current({'event_date':date},'2026-12-26'))
+        for date in ('2026-12-20','2026-12-24','2026-12-26'):self.assertTrue(startup_event_current({'event_date':date},'2026-12-26'))
+        self.assertFalse(startup_event_current({'event_date':'2026-12-27'},'2026-12-26'))
     def test_prepare_and_publish_cannot_displace_each_others_pending_runs(self):
         root=Path(__file__).resolve().parents[1]/'.github/workflows'
         import re
