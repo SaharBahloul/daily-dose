@@ -196,7 +196,7 @@ jobs:
       - name: Verify the edition is live on Cloudflare
         if: success() && inputs.test_photos != true && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
         run: python -m backend.verify_delivery --require-today
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: edition-review
