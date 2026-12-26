@@ -5,7 +5,7 @@ React/TypeScript reading feed on Cloudflare Pages → public CDN snapshots expor
 GitHub Actions → public feeds and bounded AI-directed discovery → Python filtering/ranking → shared generation and evidence audit → validation → atomic publication → public CDN export.
 
 ## Automation and status
-The workflow targets publication before 07:00 Europe/Paris, preparing from 05:00 and checking publication/recovery every 30 minutes from 06:00 until midnight: broad source retrieval, one shared generation plus an evidence-audit pass, deterministic validation, relevant licensed photos, then automatic publication. No NASA feed, paid fallback or per-reader generation. Failure preserves the dated last successful edition. GitHub scheduling is best-effort; free quotas and source availability apply.
+The workflow targets publication before 07:00 Europe/Paris, preparing from 05:00 and checking publication/recovery every 30 minutes from 06:00 until midnight: broad source retrieval, one shared generation plus an evidence-audit pass, deterministic validation and automatic text publication. Licensed photos are optional and added separately. No NASA feed, paid fallback or per-reader generation. Failure preserves the dated last successful edition. GitHub scheduling is best-effort; free quotas and source availability apply.
 
 Read [automation and testing details](docs/AUTOMATION.md) for precise quality gates, limitations and the live-test option. The user-facing sections remain World news, Startups, Trends & career choice, Vocabulary and Two Facts of the Day. The vocabulary library searches and filters the cumulative archive. Accounts remain deferred.
 

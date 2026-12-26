@@ -281,6 +281,48 @@
       "education": 0.9,
       "max_items": 4,
       "excerpt_only": false
+    },
+    {
+      "url": "https://siliconcanals.com/feed/",
+      "publisher": "Silicon Canals",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
+    },
+    {
+      "url": "https://techcabal.com/feed/",
+      "publisher": "TechCabal",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
+    },
+    {
+      "url": "https://www.startupdaily.net/feed/",
+      "publisher": "Startup Daily — Australia and New Zealand",
+      "kind": "startup",
+      "approved": true,
+      "permission_note": "Public RSS and freely accessible same-publisher reporting; original factual explanations with source attribution, no copied article text or publisher photos. Reporting retains publisher rights.",
+      "primary": false,
+      "reliability": 0.9,
+      "importance": 0.8,
+      "education": 0.8,
+      "fetch_article": true,
+      "fetch_article_max": 4,
+      "max_items": 20
     }
   ],
   "auto_publish": true,
@@ -338,7 +380,10 @@
       "wamda.com",
       "weforum.org",
       "worldbank.org",
-      "ycombinator.com"
+      "ycombinator.com",
+      "siliconcanals.com",
+      "techcabal.com",
+      "startupdaily.net"
     ],
     "public_platform_queries": [
       {
