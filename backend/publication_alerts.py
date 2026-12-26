@@ -27,7 +27,7 @@ def notify(now,repository,token,fresh,fetch=request,test=False):
     body=MARKER+'\n\n@'+owner+'\n\n'
     if test:body+='**TEST notification only. No outage occurred. Today’s edition is unchanged.**\n\n'
     else:body+='Today’s complete five-section edition is not confirmed live as of '+local.strftime('%H:%M Europe/Paris')+'. This can indicate a publication delay or an availability-check failure.\n\n'
-    body+='Automatic recovery continues through 23:00 Paris. Source and AI checks remain required; missing photos never block publication. This issue is created once per day and closes with a recovery notice once the complete edition is confirmed live.\n\n[Live app](https://daily-dose-heh.pages.dev) · [Workflow logs](https://github.com/'+repository+'/actions)\n\nNo AI calls or paid notification services are used by this alert.'
+    body+='Automatic recovery checks continue until midnight Paris; AI retries are bounded and use a cooldown. Source and AI checks remain required; missing photos never block publication. This issue is created once per day and closes with a recovery notice once the complete edition is confirmed live.\n\n[Live app](https://daily-dose-heh.pages.dev) · [Workflow logs](https://github.com/'+repository+'/actions)\n\nNo AI calls or paid notification services are used by this alert.'
     issue=fetch(endpoint,data={'title':title,'body':body},headers=headers,method='POST',timeout=20)
     return 'created'
 
@@ -54,6 +54,8 @@ def main():
         else:raise ValueError('Test alert closed state not visible')
         print('TEST ALERT PASSED: notification and recovery comment sent; issue closed; no AI calls or edition writes.')
     else:
+        if now.astimezone(PARIS).hour<7:
+            print('ALERT SKIP: before 07:00 Paris deadline; early preparation/publication recovery continues.');return
         from backend.freshness_watchdog import live_today
         print('PUBLICATION ALERT: '+notify(now,repo,token,live_today(now,request)))
 if __name__=='__main__':main()

@@ -25,4 +25,19 @@ class ProductionDeliveryTests(unittest.TestCase):
  def test_malformed_remote_paths_are_never_followed(self):
   expected={**self.expected,'path':'https://attacker.example/edition.json'};fetch=Mock(return_value={'latest':expected})
   self.assertFalse(delivered(expected,fetch));fetch.assert_called_once()
+class DeploymentBudgetTests(unittest.TestCase):
+ def test_repeated_failed_deployments_are_bounded_by_current_paris_day(self):
+  from datetime import datetime,timezone
+  from backend.verify_delivery import deploy_retry_budget
+  now=datetime(2026,12,25,10,tzinfo=timezone.utc)
+  commit={'commit':{'message':'Retry Daily Dose public delivery without regenerating content','committer':{'date':'2026-12-25T09:00:00Z'}}}
+  self.assertTrue(deploy_retry_budget([commit,commit],now));self.assertFalse(deploy_retry_budget([commit]*3,now))
+  old={'commit':{'message':commit['commit']['message'],'committer':{'date':'2026-12-23T09:00:00Z'}}}
+  self.assertTrue(deploy_retry_budget([old]*10,now))
+ def test_hung_cloudflare_build_cannot_block_delivery_recovery_forever(self):
+  from datetime import datetime,timedelta,timezone
+  from backend.verify_delivery import redeploy_needed
+  expected={'edition_date':'2026-12-25','published_at':'2026-12-25T07:00:00Z','path':'/data/editions/current.json'}
+  check={'name':'Cloudflare Pages','status':'in_progress','started_at':(datetime.now(timezone.utc)-timedelta(minutes=21)).isoformat()}
+  self.assertTrue(redeploy_needed(expected,[check],Mock(side_effect=RuntimeError())))
 if __name__=='__main__':unittest.main()

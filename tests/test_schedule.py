@@ -6,25 +6,31 @@ from backend.schedule_gate import primary_due,watchdog_due,prepare_due
 from backend.freshness_watchdog import live_today,recover
 
 class ScheduleTests(unittest.TestCase):
-    def test_preparation_is_before_the_public_reading_deadline_in_both_seasons(self):
-        for clock in ('2026-12-24T05:00','2026-12-24T05:30','2026-07-01T04:00','2026-07-01T04:30'):self.assertTrue(prepare_due(self.time(clock)))
-        for clock in ('2026-12-24T04:30','2026-07-01T05:00'):self.assertFalse(prepare_due(self.time(clock)))
     def time(self,value):return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
-    def test_winter_and_summer_ticks_follow_paris_without_an_early_edition(self):
-        for prefix,hours in [('2026-12-24T',('06:00','06:30','07:00','08:00')),('2026-07-01T',('05:00','05:30','06:00','07:00'))]:
-            for hour in hours:self.assertTrue(primary_due(self.time(prefix+hour)))
-        for clock in ('2026-12-24T05:30','2026-07-01T06:30','2026-07-01T22:00'):
-            self.assertFalse(primary_due(self.time(clock)))
-    def test_watchdog_checks_hourly_until_the_end_of_the_paris_day(self):
-        for clock in ('2026-12-24T06:17','2026-12-24T08:17','2026-07-01T05:17','2026-07-01T07:17'):self.assertTrue(watchdog_due(self.time(clock)))
-        for clock in ('2026-12-24T05:17','2026-12-24T23:17','2026-07-01T22:17'):self.assertFalse(watchdog_due(self.time(clock)))
-    def test_late_retries_continue_through_23_paris_and_stop_at_midnight(self):
-        for clock in ('2026-12-24T09:00','2026-12-24T22:00','2026-07-01T08:00','2026-07-01T21:00'):
-            self.assertTrue(primary_due(self.time(clock)))
-        for clock in ('2026-12-24T22:17','2026-07-01T21:17'):
-            self.assertTrue(watchdog_due(self.time(clock)))
-        for clock in ('2026-12-24T23:00','2026-07-01T22:00'):
-            self.assertFalse(primary_due(self.time(clock)))
+    def test_start_times_in_both_seasons_and_delayed_preparation(self):
+        for clock in ('2026-12-25T04:11','2026-07-01T03:11','2026-12-25T11:27','2026-07-01T20:59'):
+            self.assertTrue(prepare_due(self.time(clock)))
+        for clock in ('2026-12-25T03:59','2026-07-01T02:59'):
+            self.assertFalse(prepare_due(self.time(clock)))
+    def test_delayed_ticks_have_no_minute_gaps_and_follow_paris_day(self):
+        for day,offset in [('2026-12-25',1),('2026-07-01',2)]:
+            for hour in range(6,24):
+                for minute in (0,7,17,29,30,31,37,49,59):
+                    now=self.time(day+'T'+f'{hour-offset:02}:{minute:02}')
+                    self.assertTrue(primary_due(now));self.assertTrue(watchdog_due(now))
+            for hour in range(0,6):
+                now=datetime.fromisoformat(day+f'T{hour:02}:59').replace(tzinfo=__import__('zoneinfo').ZoneInfo('Europe/Paris'))
+                self.assertFalse(primary_due(now));self.assertFalse(watchdog_due(now))
+    def test_delayed_early_publisher_cron_is_not_discarded(self):
+        import os,tempfile
+        from unittest.mock import patch
+        from backend.schedule_gate import main
+        clock=Mock();clock.now.return_value=self.time('2026-12-25T07:45')
+        with tempfile.NamedTemporaryFile() as output,patch('backend.schedule_gate.datetime',clock),patch.dict(os.environ,{'GITHUB_EVENT_NAME':'schedule','SCHEDULE_CRON':'55 4,5 * * *','GITHUB_OUTPUT':output.name}):
+            main();self.assertIn('due=true',Path(output.name).read_text())
+    def test_naive_clocks_are_rejected(self):
+        for gate in (prepare_due,primary_due,watchdog_due):
+            with self.assertRaises(ValueError):gate(datetime(2026,12,25,8))
     def test_stale_site_dispatches_existing_guarded_pipeline_once(self):
         fetch=Mock(side_effect=[{'latest':{'edition_date':'2026-12-23'}},{'workflow_runs':[]},b''])
         self.assertEqual(recover(self.time('2026-12-24T08:17'),'SaharBahloul/daily-dose','test-token',fetch),'recovery_dispatched')

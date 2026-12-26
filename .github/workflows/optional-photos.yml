@@ -28,7 +28,8 @@ jobs:
           from datetime import datetime
           from zoneinfo import ZoneInfo
           hour=datetime.now(ZoneInfo('Europe/Paris')).hour
-          due=os.environ['GITHUB_EVENT_NAME']!='schedule' or 7<=hour<=9
+          due=os.environ['GITHUB_EVENT_NAME']!='schedule' or hour>=7
+          print('PHOTOS '+('RUN: optional enrichment; delayed ticks accepted' if due else 'SKIP: before 07:00 Paris; text publication has priority'))
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('due='+str(due).lower()+'\n')
           PY
       - name: Add available photos without waiting for a full set
@@ -57,4 +58,4 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-          python -m backend.verify_delivery
+          python -m backend.verify_delivery --require-today

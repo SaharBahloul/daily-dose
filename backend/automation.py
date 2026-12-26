@@ -265,10 +265,24 @@ def main():
     previous=extend_history(history(rows),ROOT.parent/'frontend/public/data/history.json');current=next((r for r in rows if r['edition_date']==day),None)
     if not args.test_live and current and not args.refresh_today:
         print('Already published for '+day+'; duplicate run makes no AI calls');return
+    # Draft reuse precedes reservation recovery and every possible model call.
+    if not args.test_live and not args.refresh_today:
+        draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
+        if draft:
+            payload=draft[0]['payload']
+            if payload.get('automation',{}).get('status')!='validated' or not completed_audit(payload):
+                raise SystemExit('SKIP: existing draft lacks a completed audit; refusing duplicate AI generation or unsafe publication')
+            if args.prepare_only:
+                print('SKIP: audited draft already prepared; no new AI calls.');return
+            if not config.get('auto_publish'):raise SystemExit('SKIP: automatic publication disabled; draft retained')
+            resume_photo_draft(payload,db,day,now,previous,config,request)
+            print('REUSED audited prepared edition; published with zero new AI calls.');return
     claimed=False
     if args.retry_failed and not args.test_live:
-        from backend.retries import recover_retry_slot
-        recover_retry_slot(db,day,now,request)
+        from backend.retries import recover_retry_slot,RetryDeferred
+        try:recover_retry_slot(db,day,now,request,min_retry_minutes=config.get('min_retry_minutes',60))
+        except RetryDeferred as exc:
+            print('SKIP: '+str(exc)+'; later scheduled recovery remains enabled.');return
     if not args.test_live:
         claim='claim_refresh' if args.refresh_today and current else 'claim_generation'
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
@@ -278,7 +292,7 @@ def main():
                     print('Audited draft already prepared privately; no duplicate AI calls or early publication.');return
                 resume_photo_draft(draft[0]['payload'],db,day,now,previous,config,request)
                 print('Resumed audited private draft and published the edition; zero new AI calls.');return
-            raise SystemExit('Generation already reserved; no duplicate AI request')
+            raise SystemExit('SKIP: generation already reserved by another runner; no duplicate AI request; later recovery will check delivery')
         claimed=True
     def audit(edition,evidence,day,config,previous):
         extra='EVIDENCE AUDIT: Check every sentence in this draft against its cited evidence. Correct or remove unsupported claims, figures, conclusions, dates, units and entities. Invalid articles may already have been discarded; _validation_notes explains why. Do not restore discarded unsupported claims. Fill missing slots using distinct supported evidence and retain the mandatory minimum counts. World Today MUST cover at least FOUR distinct named regions excluding Global; use the location of the principal event rather than its potential worldwide impact. Every current-news story needs allowed_current_news=true evidence. Check that facts are interesting and true to evidence, startup entities actually are startups, and vocabulary is useful and not repeated. Review publisher identity, author, publication date, source scope, sponsorship and whether the evidence is primary reporting or analysis. Newsletters marked requires_corroboration cannot support a claim alone; another retrieved publisher must actually support that claim. platform_references are public links reported by the cited publisher, not post contents independently retrieved or verified. Do not infer credibility from follower counts or verification badges, and do not claim access to private, paid or unread material. Do not simply approve the prior response. Return the corrected COMPLETE edition JSON, with source IDs and quotation indices.\nDRAFT: '+json.dumps(edition,ensure_ascii=False)
@@ -332,7 +346,7 @@ def main():
                 try:
                     from backend import pipeline
                     db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':validated_content,'p_usage':{'calls':pipeline._model_call_count,'status':'photos_pending'},'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
-                    print('Audited content retained privately; next recovery retries photographs without another AI generation.',flush=True)
+                    print('Audited content retained privately; next recovery resumes publication without another AI generation.',flush=True)
                 except Exception:pass
             try:db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__+': '+(str(exc)[:160] if isinstance(exc,ValueError) else 'request failed')})
             except Exception:pass

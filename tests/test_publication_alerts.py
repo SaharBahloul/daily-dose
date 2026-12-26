@@ -33,6 +33,13 @@ class AlertTests(unittest.TestCase):
         notify(self.now,self.repo,'token',False,fetch,test=True)
         self.assertTrue(fetch.call_args.kwargs['data']['title'].endswith('[TEST]'))
         self.assertIn('No outage occurred',fetch.call_args.kwargs['data']['body'])
+    def test_no_late_alert_is_sent_before_morning_deadline(self):
+        import os
+        from unittest.mock import patch
+        from backend.publication_alerts import main
+        clock=Mock();clock.now.return_value=datetime(2026,12,25,5,49,tzinfo=timezone.utc)
+        with patch('sys.argv',['alerts']),patch.dict(os.environ,{'GITHUB_REPOSITORY':self.repo,'GH_TOKEN':'test'}),patch('backend.publication_alerts.datetime',clock),patch('backend.publication_alerts.notify') as alert:
+            main();alert.assert_not_called()
     def test_paris_day_is_used_across_utc_midnight(self):
         fetch=Mock(side_effect=[[],{}])
         notify(datetime(2026,12,23,23,17,tzinfo=timezone.utc),self.repo,'token',False,fetch)

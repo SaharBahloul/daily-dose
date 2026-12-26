@@ -1,0 +1,7 @@
+name = "daily-dose-recovery-timer"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+# Deploy only to Workers Free. No KV, Durable Objects, or paid bindings.
+[triggers]
+crons = ["23,53 * * * *"]

@@ -98,6 +98,13 @@ def main():
         page=request(db.url+'corrections?select=edition_date,explanation,source_url,created_at&order=created_at&limit=100&offset='+str(offset),headers=headers)
         corrections.extend(page)
         if len(page)<100:break
+    from datetime import datetime
+    from backend.schedule_gate import PARIS
+    from backend.publication_state import current_publication
+    now=datetime.now(PARIS)
+    current=next((r for r in rows if r['edition_date']==now.date().isoformat()),None)
+    if not current or not current_publication(current,now):
+        raise ValueError('EXPORT DEFERRED: no complete validated current Paris-day publication; previous CDN files retained, later recovery required')
     index=build_snapshots(rows,corrections,Path('frontend/public/data'))
     print('CDN EXPORT PASSED: '+str(len(index['editions']))+' published editions; latest '+index['latest']['edition_date']+'. No private records or credentials exported.')
 if __name__=='__main__':main()

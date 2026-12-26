@@ -40,6 +40,11 @@ class DraftResumeTests(unittest.TestCase):
             result=resume_photo_draft(payload,db,'2026-12-24',datetime(2026,12,24,8,tzinfo=timezone.utc),{}, {'publish_text_first':True},fetch)
         self.assertEqual(result,payload);images.assert_not_called();self.assertEqual(fetch.call_count,1)
         self.assertNotIn('method',fetch.call_args.kwargs);db.rpc.assert_called_once_with('publish_reviewed_edition',{'p_day':'2026-12-24'})
+    def test_expired_prepared_content_is_not_published_or_regenerated(self):
+        db=Mock(url='https://example.supabase.co/rest/v1/',headers={});fetch=Mock()
+        with self.assertRaisesRegex(ValueError,'expired'):
+            resume_photo_draft(self.payload(),db,'2026-12-24',datetime(2026,12,24,14,tzinfo=timezone.utc),{}, {'publish_text_first':True},fetch)
+        db.rpc.assert_not_called();fetch.assert_not_called()
     def test_changed_private_draft_cannot_be_overwritten_or_published(self):
         db=Mock(url='https://example.supabase.co/rest/v1/',headers={});fetch=Mock(return_value=[])
         with patch('backend.automation.attach_photos',side_effect=self.attach):

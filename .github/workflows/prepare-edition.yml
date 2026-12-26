@@ -1,12 +1,12 @@
 name: Prepare morning edition
 on:
   schedule:
-    - cron: '0,30 4,5 * * *'
+    - cron: '11,41 3,4 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: daily-dose-generation
+  group: daily-dose-preparation
   cancel-in-progress: false
 jobs:
   prepare:

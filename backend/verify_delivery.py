@@ -20,19 +20,54 @@ def redeploy_needed(expected,checks,fetch=request,content=None):
     if delivered(expected,fetch,content):return False
     pages=[c for c in checks if c.get('name')=='Cloudflare Pages']
     # Do not cancel or duplicate a deployment that is already being built.
-    if any(c.get('status') in ('queued','in_progress','pending') for c in pages):return False
+    from datetime import datetime,timezone
+    for check in pages:
+        if check.get('status') not in ('queued','in_progress','pending'):continue
+        stamp=check.get('started_at') or check.get('created_at')
+        try:stale=stamp and (datetime.now(timezone.utc)-datetime.fromisoformat(stamp.replace('Z','+00:00'))).total_seconds()>1200
+        except (ValueError,TypeError):stale=False
+        if not stale:
+            print('DEPLOY SKIP: Cloudflare Pages build still active; later recovery will recheck.');return False
+        print('DEPLOY: Pages build has exceeded 20 minutes; bounded redeployment is allowed.')
     return True
 
+def deploy_retry_budget(commits,now,limit=3):
+    """Cap empty deployment-retry commits; ordinary first publication is separate."""
+    from datetime import datetime
+    from backend.schedule_gate import PARIS
+    today=now.astimezone(PARIS).date()
+    count=0
+    for row in commits:
+        commit=row.get('commit',{})
+        if not commit.get('message','').startswith('Retry Daily Dose public delivery without regenerating content'):continue
+        try:
+            stamp=datetime.fromisoformat(commit['committer']['date'].replace('Z','+00:00'))
+            if stamp.astimezone(PARIS).date()==today:count+=1
+        except (KeyError,ValueError,TypeError):continue
+    print('DEPLOY RETRY BUDGET: '+str(count)+'/'+str(limit)+' empty recovery commits used for this Paris date.')
+    return count<limit
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--redeploy-needed',action='store_true');p.add_argument('--timeout-seconds',type=int,default=240);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--redeploy-needed',action='store_true');p.add_argument('--require-today',action='store_true');p.add_argument('--timeout-seconds',type=int,default=240);args=p.parse_args()
     expected=json.loads(Path('frontend/public/data/index.json').read_text())['latest']
     if not re.fullmatch(r'/data/editions/[a-zA-Z0-9._-]+\.json',expected['path']):raise ValueError('Invalid local edition path')
     content=json.loads((Path('frontend/public')/expected['path'].lstrip('/')).read_text())
+    if args.require_today:
+        from datetime import datetime,timezone
+        from backend.publication_state import current_publication
+        if not current_publication(content,datetime.now(timezone.utc)):
+            raise SystemExit('DELIVERY FAILED: local export is not a complete current Paris-day edition; yesterday cannot count as success')
     if args.redeploy_needed:
         repo=os.environ['GITHUB_REPOSITORY'];sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
         if not re.fullmatch(r'[\w.-]+/[\w.-]+',repo) or not re.fullmatch('[a-f0-9]{40}',sha):raise ValueError('Invalid repository revision')
         checks=request('https://api.github.com/repos/'+repo+'/commits/'+sha+'/check-runs',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'},timeout=20)
         if redeploy_needed(expected,checks.get('check_runs',[]),content=content):
+            from datetime import datetime,timezone
+            from backend.schedule_gate import PARIS
+            now=datetime.now(timezone.utc)
+            since=now.astimezone(PARIS).replace(hour=0,minute=0,second=0,microsecond=0).isoformat()
+            commits=request('https://api.github.com/repos/'+repo+'/commits?sha=main&per_page=100&since='+urllib.parse.quote(since,safe=''),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'},timeout=20)
+            if not deploy_retry_budget(commits,now):raise SystemExit('DEPLOY RETRY SKIP: daily free-plan deployment retry limit reached; freshness alert remains active')
             print('Public edition is not delivered and no Pages build is running; one deployment retry is needed.')
             return
         raise SystemExit(1)

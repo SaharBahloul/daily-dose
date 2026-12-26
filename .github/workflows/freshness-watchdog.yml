@@ -1,7 +1,7 @@
 name: Morning freshness watchdog
 on:
   schedule:
-    - cron: '17 5-22 * * *'
+    - cron: '19,49 * * * *'
   workflow_dispatch:
     inputs:
       test_alert:
@@ -19,6 +19,7 @@ jobs:
   freshness:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: editorial
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -30,14 +31,18 @@ jobs:
           python - <<'PY'
           import os
           from datetime import datetime,timezone
-          from backend.schedule_gate import watchdog_due
-          due=os.environ['GITHUB_EVENT_NAME']!='schedule' or watchdog_due(datetime.now(timezone.utc))
+          from backend.schedule_gate import watchdog_due,PARIS
+          now=datetime.now(timezone.utc)
+          due=os.environ['GITHUB_EVENT_NAME']!='schedule' or watchdog_due(now)
+          print('WATCHDOG '+('RUN: delayed ticks accepted' if due else 'SKIP: before 06:00 Paris; later ticks retry')+'; Paris clock='+now.astimezone(PARIS).isoformat())
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('due='+str(due).lower()+'\n')
           PY
       - name: Verify today's public edition and recover missed generation
         if: steps.window.outputs.due == 'true' && inputs.test_alert != true
         env:
           GH_TOKEN: ${{ github.token }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLIC_KEY: ${{ vars.SUPABASE_PUBLIC_KEY }}
         run: python -m backend.freshness_watchdog
       - name: Notify owner of a missed edition or recovery
         if: always() && steps.window.outputs.due == 'true'
