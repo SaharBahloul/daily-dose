@@ -280,7 +280,11 @@ def main():
     claimed=False
     if args.retry_failed and not args.test_live:
         from backend.retries import recover_retry_slot,RetryDeferred
-        try:recover_retry_slot(db,day,now,request,min_retry_minutes=config.get('min_retry_minutes',60))
+        # Only an explicit repository-owner manual retry may bypass the cooldown.
+        # Watchdog/cron/fallback dispatches always retain the normal cost limit.
+        operator=os.environ.get('OPERATOR_RETRY')=='true'
+        if operator:print('OPERATOR RETRY: explicit owner request; one retry may bypass the failed-attempt cooldown. AI call cap and database lock remain enforced.')
+        try:recover_retry_slot(db,day,now,request,min_retry_minutes=0 if operator else config.get('min_retry_minutes',60))
         except RetryDeferred as exc:
             print('SKIP: '+str(exc)+'; later scheduled recovery remains enabled.');return
     if not args.test_live:

@@ -103,6 +103,7 @@ jobs:
       AI_PROVIDER: ${{ vars.AI_PROVIDER }}
       AI_MODEL: ${{ vars.AI_MODEL }}
       RETRY_FAILED: ${{ github.event_name == 'schedule' || inputs.retry_failed }}
+      OPERATOR_RETRY: ${{ github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && inputs.retry_failed }}
       VERIFY_RETRIES: ${{ inputs.verify_retries }}
       VERIFY_PUBLIC_SOURCES: ${{ inputs.verify_public_sources }}
       PUBLISH_EDITORIAL_REVIEW: ${{ inputs.publish_editorial_review }}

@@ -86,4 +86,23 @@ class PublicPlatformTests(unittest.TestCase):
   root=Path(__file__).resolve().parents[1];limit=72000+len((root/'backend/prompt.txt').read_text())+14000
   selected=budget(evidence,{},dict(max_input_chars=limit));self.assertGreaterEqual(sum(s['kind']=='world' for s in selected),5);self.assertGreaterEqual(sum(s['kind']=='startup' for s in selected),4)
 
+class OptionalPlannerOutageTests(unittest.TestCase):
+ def test_optional_timeout_keeps_source_research_without_skipping_mandatory_checks(self):
+  from backend.discovery import research
+  from unittest.mock import patch,Mock
+  from datetime import datetime,timezone
+  config={'discovery':{'allowed_hosts':['example.org'],'max_queries':1,'max_pages':1,'public_platform_queries':[{'query':'startup funding','kind':'startup'}]}}
+  fetch=Mock(return_value={'articles':[]})
+  with patch('backend.discovery.plan_queries',side_effect=TimeoutError()) as planner,patch('backend.discovery.hugo_leads',return_value=[]):
+   rows,usage=research([],datetime.now(timezone.utc),{},config,fetch,Mock())
+  self.assertEqual(rows,[]);self.assertEqual(planner.call_args.args[2]['request_timeout_seconds'],45)
+  self.assertEqual(planner.call_args.args[2]['max_retries'],0);fetch.assert_called_once()
+ def test_quota_exhaustion_is_not_ignored_for_additional_ai_requests(self):
+  import urllib.error
+  from backend.discovery import research
+  from unittest.mock import patch,Mock
+  from datetime import datetime,timezone
+  error=urllib.error.HTTPError('https://example.org',429,'quota',{},None)
+  with patch('backend.discovery.plan_queries',side_effect=error):
+   with self.assertRaises(urllib.error.HTTPError):research([],datetime.now(timezone.utc),{}, {'discovery':{}},Mock(),Mock())
 if __name__=='__main__':unittest.main()

@@ -131,11 +131,14 @@ def plan_queries(seed,previous,config,model_request,now=None):
 
 def research(seed,now,previous,config,request,model_request):
     settings=config['discovery']
-    try:queries,usage=plan_queries(seed,previous,{**config,'max_retries':0},model_request,now)
+    try:queries,usage=plan_queries(seed,previous,{**config,'max_retries':0,'request_timeout_seconds':45},model_request,now)
     except urllib.error.HTTPError as exc:
         if exc.code not in (502,503,504):raise
         queries=[];usage={'status':'temporarily_unavailable','http_status':exc.code}
         print('Optional query planner temporarily unavailable; keeping the remaining AI budget for generation and the mandatory audit.',flush=True)
+    except (TimeoutError,urllib.error.URLError) as exc:
+        queries=[];usage={'status':'temporarily_unavailable','error_type':type(exc).__name__}
+        print('Optional query planner network timeout/unavailable; continuing configured public research. Mandatory generation and source audit remain required.',flush=True)
     leads=[(url,'reference','Public reference linked by newsletter: '+s['url']) for s in seed if s.get('source_type')=='newsletter_analysis' for url in s.get('linked_evidence_urls',[])][:6]
     leads+=hugo_leads(settings,now,request);last=0;searches=0
     balanced=[]
