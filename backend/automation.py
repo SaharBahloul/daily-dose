@@ -12,19 +12,22 @@ def budget(evidence,previous,config):
     # Reserve room for instructions and the correction/audit prompt, not just feed text.
     remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(prompt_history(previous)))-72000
     selected=[]
-    # Reserve distinct reference candidates for the two facts; a long article
-    # must not crowd the entire reference pool out of a finite model budget.
-    references=[r for r in evidence if r.get('kind')=='fact'][:2]
+    # Every section needs spare candidates: one rejected item must not leave the
+    # edition below its minimum. Short fact references come first so a long
+    # article cannot crowd them out of a finite model budget.
+    references=[r for r in evidence if r.get('kind')=='fact'][:5]
     priority={r['id'] for r in references}
     startup_candidates=[r for r in evidence if r.get('allowed_startup_report')]
     startup_candidates.sort(key=lambda r:not bool(re.search(r'\b(raises?|raised|secures?|funding|seed|series [a-z]|launches|unveils|acquires|wins|breakthrough)\b',r.get('title',''),re.I)))
-    reporting=[r for r in evidence if r.get('allowed_current_news')][:7]+startup_candidates[:6]
+    background=[r for r in evidence if r.get('kind') not in ('fact','world','startup','innovation')]
+    reporting=[r for r in evidence if r.get('allowed_current_news')][:7]+startup_candidates[:6]+background[:2]
+    reporting+=startup_candidates[6:10]+[r for r in evidence if r.get('allowed_current_news')][7:11]+background[2:4]
     reporting=[r for r in reporting if r['id'] not in priority]
     priority.update(r['id'] for r in reporting)
     ordered=references+reporting+[r for r in evidence if r['id'] not in priority]
     for original in ordered:
         row=copy.deepcopy(original)
-        row['text']=row['text'][:3500]
+        row['text']=row['text'][:1500 if row.get('kind')=='fact' else 3500]
         from backend.schema import prepare_evidence
         try:prepare_evidence([row])
         except ValueError:continue
@@ -56,6 +59,35 @@ def startup_event_current(article,day):
         event=datetime.fromisoformat(article.get('event_date') or '').date()
         return 0<=(datetime.fromisoformat(day).date()-event).days<7
     except (ValueError,TypeError):return False
+
+def item_concern(section,item,lookup,day,previous):
+    """Per-item publication rules, so one bad item is dropped instead of failing the edition."""
+    if len(item['summary'])<35:return 'Summary shorter than 35 characters'
+    refs=[lookup[r] for r in item['source_ids']]
+    if any(not safe_url(r['url']) for r in refs):return 'Unsafe source URL'
+    if section=='World Today':
+        if item.get('region') not in ['Europe','Africa','Asia','Middle East','North America','Latin America','Global']:return 'Missing world region'
+        if not any(r.get('kind')=='world' and 0<=(datetime.fromisoformat(day).date()-datetime.fromisoformat(r['published_at']).astimezone(PARIS).date()).days<2 for r in refs):return 'No fresh allowed_current_news=true evidence'
+    if section=='Startup Radar':
+        if not any(r.get('kind') in ('startup','innovation') and not retrospective_startup(r) for r in refs):return 'No recent startup development evidence'
+        if not startup_event_current(item,day):return 'Startup event_date missing or outside the previous seven calendar dates'
+    if section!='World Today' and headline_key(item['headline']) in previous.get('nonnews_headlines',[]):return 'Repeated non-news topic headline'
+    return None
+
+SECTION_LIMITS={'World Today':7,'Startup Radar':5,'English Vocabulary':8,'Two Facts of the Day':2}
+
+def trim_surplus(edition):
+    """Drop validated extras above the editorial maximum, keeping regional diversity."""
+    edition=copy.deepcopy(edition)
+    for section in edition['sections']:
+        items=section['items'];limit=SECTION_LIMITS.get(section['name'],len(items))
+        while len(items)>limit:
+            index=len(items)-1
+            if section['name']=='World Today':
+                regions=[a.get('region') for a in items]
+                index=next((i for i in range(len(items)-1,-1,-1) if regions[i]=='Global' or regions.count(regions[i])>1),index)
+            items.pop(index)
+    return edition
 
 def quality(edition,evidence,day,config,previous=None):
     from backend.pipeline import validate
@@ -133,6 +165,8 @@ def supported_draft(edition,evidence,day,previous=None):
                 if section['name']=='English Vocabulary' and term_keys(item['term']).intersection({key for term in previous.get('terms',[]) for key in term_keys(term)}|set(previous.get('all_term_keys',[]))):raise ValueError('Previously taught vocabulary; choose a new term')
                 if section['name']=='Startup Radar' and not any(lookup[r].get('kind') in ('startup','innovation') and canonical_url(lookup[r]['url']) not in previous.get('startup_urls',[]) for r in item['source_ids']):raise ValueError('Previously published startup development or missing startup report; choose an unused allowed_startup_report=true source')
                 if section['name']=='Two Facts of the Day' and {canonical_url(lookup[r]['url']) for r in item['source_ids']}.intersection(set(previous.get('fact_urls',[]))|set(previous.get('all_fact_urls',[]))):raise ValueError('Previously published fact reference; choose a new fact')
+                concern=item_concern(section['name'],item,lookup,day,previous)
+                if concern:raise ValueError(concern)
                 ids.add(item['id']);headlines.add(key);kept.append(item)
             except (ValueError,TypeError,KeyError) as exc:
                 label=item.get('id','unknown') if isinstance(item,dict) else 'invalid item'
@@ -177,7 +211,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
     repair_usage={}
     try:
-        edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
+        edition=quality(trim_surplus(normalize_sections(reviewed)),evidence,day,config,previous)
     except ValueError as first_error:
         from backend import pipeline
         if pipeline._model_call_count and pipeline._model_call_count<config['max_calls']:
@@ -187,7 +221,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
             reviewed,repair_usage=audit(reviewed,evidence,day,config,previous)
             reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
         try:
-            edition=quality(normalize_sections(reviewed),evidence,day,config,previous)
+            edition=quality(trim_surplus(normalize_sections(reviewed)),evidence,day,config,previous)
         except ValueError as final_error:
             Path('artifacts').mkdir(exist_ok=True)
             Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(final_error),'initial_error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))

@@ -60,7 +60,9 @@ def with_evidence(evidence):
     schema['additionalProperties']=False
     return schema
 
-def resolve_quotes(edition,evidence):
+def resolve_quotes(edition,evidence,isolate_invalid=False):
+    """Resolve citations. isolate_invalid strips every citation from an item with
+    a bad one, so per-item validation discards that item, never publishes it."""
     import html
     if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
     if isinstance(edition.get('sections'),dict):
@@ -72,12 +74,17 @@ def resolve_quotes(edition,evidence):
         for article in section.get('items',[]):
             for field in ['headline','summary','context','why_it_matters','photo_query','photo_context_query','term','translation','example','usage_context','synonyms','common_mistake']:
                 if isinstance(article.get(field),str):article[field]=html.unescape(article[field])
-            if not article.get('evidence_quotes'):raise ValueError('No retrieved citations')
-            article['source_ids']=list(dict.fromkeys(q.get('source_id') for q in article['evidence_quotes']))
-            for citation in article.get('evidence_quotes',[]):
-                index=citation.get('quote_index');source=sources.get(citation.get('source_id'))
-                if type(index) is not int or source is None or not 0<=index<len(source.get('quote_candidates',[])):raise ValueError('Invalid retrieved quotation index')
-                citation['quote']=source['quote_candidates'][index]
+            try:
+                if not article.get('evidence_quotes'):raise ValueError('No retrieved citations')
+                article['source_ids']=list(dict.fromkeys(q.get('source_id') for q in article['evidence_quotes']))
+                for citation in article.get('evidence_quotes',[]):
+                    index=citation.get('quote_index');source=sources.get(citation.get('source_id'))
+                    if type(index) is not int or source is None or not 0<=index<len(source.get('quote_candidates',[])):raise ValueError('Invalid retrieved quotation index')
+                    citation['quote']=source['quote_candidates'][index]
+            except ValueError as exc:
+                if not isolate_invalid:raise
+                print('Item set aside: '+str(exc),flush=True)
+                article['source_ids']=[];article['evidence_quotes']=[]
     return edition
 
 def validate_storage_text(value,path='edition'):

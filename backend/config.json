@@ -1,5 +1,5 @@
 {
-  "max_input_chars": 160000,
+  "max_input_chars": 220000,
   "max_output_tokens": 16000,
   "max_calls": 4,
   "max_retries": 1,

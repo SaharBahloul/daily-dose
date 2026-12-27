@@ -135,7 +135,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
     if len(prompt)>config['max_input_chars']: raise ValueError('Input budget exceeded')
     if provider=='groq':
         data=model_request('https://api.groq.com/openai/v1/chat/completions',{'model':model,'messages':[{'role':'user','content':prompt}],'response_format':{'type':'json_object'},'max_tokens':config['max_output_tokens']},{'Authorization':'Bearer '+key},config)
-        return resolve_quotes(json.loads(data['choices'][0]['message']['content']),evidence),data.get('usage',{})
+        return resolve_quotes(json.loads(data['choices'][0]['message']['content']),evidence,isolate_invalid=True),data.get('usage',{})
     if provider=='gemini':
         from backend.schema import EDITION
         if not re.fullmatch(r'[a-zA-Z0-9._-]+',model): raise ValueError('Invalid model')
@@ -144,7 +144,7 @@ def generate(evidence,day,config,previous,extra_prompt=""):
         if not isinstance(data,dict):raise ValueError('Invalid provider response object')
         candidate=data.get('candidates',[{}])[0]
         if candidate.get('finishReason') not in (None,'STOP'): raise ValueError('AI response incomplete: '+str(candidate.get('finishReason')))
-        return resolve_quotes(json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),evidence),data.get('usageMetadata',{})
+        return resolve_quotes(json.loads(''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))),evidence,isolate_invalid=True),data.get('usageMetadata',{})
     raise ValueError('Unsupported provider; no fallback')
 
 def main():
