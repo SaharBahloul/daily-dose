@@ -32,7 +32,7 @@ def numeric_tokens(text):
         text=re.sub(r'\b'+word+r'\b',str(n),text,flags=re.I)
     return {n.replace(',','') for n in re.findall(r'\d+(?:[.,]\d+)*',text)}
 
-def validate(edition, evidence, day, minimum=5, _article_only=False):
+def validate(edition, evidence, day, minimum=5, _article_only=False, minimum_facts=2):
     if not isinstance(edition,dict):raise ValueError('AI edition is not a JSON object')
     if edition.get('edition_date')!=day: raise ValueError('Wrong edition date')
     sections=edition.get('sections',[])
@@ -76,7 +76,7 @@ def validate(edition, evidence, day, minimum=5, _article_only=False):
             corpus=' '.join(sources[r].get('title','')+' '+sources[r]['text'] for r in refs)
             for number in re.findall(r'\d+(?:[.,]\d+)*',text):
                 if number.replace(',','') not in numeric_tokens(corpus): raise ValueError('Numeric claim '+number+' absent from evidence for '+item['id'])
-    if not _article_only and len(sections[-1]['items'])!=2: raise ValueError('Exactly two sourced facts required')
+    if not _article_only and not minimum_facts<=len(sections[-1]['items'])<=2: raise ValueError('Exactly two sourced facts required')
     if count<minimum: raise ValueError('Insufficient evidence')
     # Structural checks do not prove semantic entailment; publication requires review.
     edition['sources']=[{k:s[k] for k in ['id','publisher','url','published_at']} for s in evidence if s['id'] in {r for section in sections for item in section['items'] for r in item['source_ids']}]

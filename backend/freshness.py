@@ -43,7 +43,7 @@ def section_fingerprint(section,sources):
     return hashlib.sha256(json.dumps(items,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
 def history(rows):
-    result={'headlines':[],'fact_headlines':[],'fact_urls':[],'startup_urls':[],'terms':[],'used_images':[],'nonnews_headlines':[],'section_fingerprints':{}}
+    result={'headlines':[],'fact_headlines':[],'fact_urls':[],'startup_urls':[],'terms':[],'used_images':[],'nonnews_headlines':[],'section_fingerprints':{},'read_urls':[]}
     from pathlib import Path
     registry={}
     for path in [Path(__file__).parent/'article-photos.json',Path(__file__).parent.parent/'frontend/src/article-photos.json']:
@@ -60,6 +60,7 @@ def history(rows):
                 if photo:result['used_images'].append(photo_id(photo))
                 urls=[canonical_url(lookup[r]['url']) for r in a.get('source_ids',[]) if r in lookup]
                 if name=='Two Facts of the Day':result['fact_headlines'].append(a['headline']);result['fact_urls'].extend(urls)
+                if name in ('World Today','Emerging Trends','Career Intelligence') and i<7:result['read_urls'].extend(urls)
                 if name=='Startup Radar' and i<7:result['startup_urls'].extend(urls)
                 if name=='English Vocabulary':result['terms'].append(a.get('term',''))
     return result

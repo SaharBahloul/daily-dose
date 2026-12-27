@@ -15,13 +15,13 @@ def budget(evidence,previous,config):
     # Every section needs spare candidates: one rejected item must not leave the
     # edition below its minimum. Short fact references come first so a long
     # article cannot crowd them out of a finite model budget.
-    references=[r for r in evidence if r.get('kind')=='fact'][:5]
+    references=[r for r in evidence if r.get('kind')=='fact'][:6]
     priority={r['id'] for r in references}
     startup_candidates=[r for r in evidence if r.get('allowed_startup_report')]
     startup_candidates.sort(key=lambda r:not bool(re.search(r'\b(raises?|raised|secures?|funding|seed|series [a-z]|launches|unveils|acquires|wins|breakthrough)\b',r.get('title',''),re.I)))
     background=[r for r in evidence if r.get('kind') not in ('fact','world','startup','innovation')]
     reporting=[r for r in evidence if r.get('allowed_current_news')][:7]+startup_candidates[:6]+background[:2]
-    reporting+=startup_candidates[6:10]+[r for r in evidence if r.get('allowed_current_news')][7:11]+background[2:4]
+    reporting+=startup_candidates[6:12]+[r for r in evidence if r.get('allowed_current_news')][7:13]+background[2:5]
     reporting=[r for r in reporting if r['id'] not in priority]
     priority.update(r['id'] for r in reporting)
     ordered=references+reporting+[r for r in evidence if r['id'] not in priority]
@@ -89,13 +89,16 @@ def trim_surplus(edition):
             items.pop(index)
     return edition
 
-def quality(edition,evidence,day,config,previous=None):
+def quality(edition,evidence,day,config,previous=None,floors=None):
+    """Truth, freshness and provenance rules never change; floors only sets quotas."""
     from backend.pipeline import validate
+    from backend.publication_state import FULL,meets
+    floors=floors or FULL
     from backend.schema import validate_storage_text
     validate_storage_text(edition)
-    validate(edition,evidence,day,config.get('minimum_articles',15))
+    validate(edition,evidence,day,config.get('minimum_articles',15) if floors['articles'] is None else floors['articles'],minimum_facts=floors['minimums'][6])
     counts=[len(s['items']) for s in edition['sections']]
-    if counts[0]<5 or counts[1]<4 or counts[2]<1 or counts[3]<1 or not 5<=counts[5]<=8 or counts[6]!=2:raise ValueError('Incomplete required sections: '+json.dumps(dict(zip([s['name'] for s in edition['sections']],counts)))+'. Required: World Today 5–7, Startup Radar 4–5, Emerging Trends >=1, Career Intelligence >=1, English Vocabulary 5–8 NEW terms, Two Facts of the Day exactly 2')
+    if not meets(counts,floors) or counts[5]>8:raise ValueError('Incomplete required sections: '+json.dumps(dict(zip([s['name'] for s in edition['sections']],counts)))+'. Required: World Today 5–7, Startup Radar 4–5, Emerging Trends >=1, Career Intelligence >=1, English Vocabulary 5–8 NEW terms, Two Facts of the Day exactly 2')
     if counts[0]>7 or counts[1]>5:raise ValueError('Editorial quota exceeded')
     sources={s['id']:s for s in evidence};regions=set();world_publishers=set();seen={}
     for section in edition['sections']:
@@ -118,7 +121,8 @@ def quality(edition,evidence,day,config,previous=None):
             if section['name']=='English Vocabulary':
                 for f in ['term','translation','example','usage_context']:
                     if not isinstance(a.get(f),str) or not a[f].strip():raise ValueError('Missing vocabulary '+f)
-    if len(regions-{'Global'})<config.get('min_world_regions',3):raise ValueError('Insufficient regional diversity: need '+str(config.get('min_world_regions',3))+' distinct named regions, currently '+', '.join(sorted(regions))+'. Global does not count as a named region')
+    needed=config.get('min_world_regions',3) if floors['regions'] is None else floors['regions']
+    if len(regions-{'Global'})<needed:raise ValueError('Insufficient regional diversity: need '+str(needed)+' distinct named regions, currently '+', '.join(sorted(regions))+'. Global does not count as a named region')
     if previous:
         old_facts={t.casefold() for t in previous.get('fact_headlines',[])}
         if any(a['headline'].casefold() in old_facts for a in edition['sections'][6]['items']):raise ValueError('Repeated fact')
@@ -142,6 +146,30 @@ def quality(edition,evidence,day,config,previous=None):
         section['updated_at']=generated_at;section['content_fingerprint']=section_fingerprint(section,evidence)
     edition['automation']={'status':'validated','policy_version':2,'generated_at':generated_at,'limitations':'AI-assisted explanations; automated checks and a separate evidence audit reduce errors but do not prove every claim.'}
     return edition
+
+def merge_additions(live,extra):
+    """Add newly audited items to short sections; live text is never altered or removed."""
+    from backend.publication_state import FULL
+    merged=normalize_sections(copy.deepcopy(live));additions=normalize_sections(copy.deepcopy(extra));added=[]
+    known={s['id']:s for s in merged['sources']};fresh={s['id']:s for s in additions['sources']}
+    items=[a for s in merged['sections'] for a in s['items']]
+    ids={a['id'] for a in items};headlines={headline_key(a['headline']) for a in items};terms={k for a in items if a.get('term') for k in term_keys(a['term'])}
+    for index,(section,new) in enumerate(zip(merged['sections'],additions['sections'])):
+        name=section['name'];limit=SECTION_LIMITS.get(name,2)
+        if name=='Real Earnings' or len(section['items'])>=FULL['minimums'][index]:continue
+        used={canonical_url(known[r]['url']) for a in section['items'] for r in a['source_ids'] if r in known}
+        for item in new['items']:
+            if len(section['items'])>=limit:break
+            urls={canonical_url(fresh[r]['url']) for r in item['source_ids']}
+            if headline_key(item['headline']) in headlines or (name!='English Vocabulary' and urls&used) or (item.get('term') and term_keys(item['term'])&terms):continue
+            base=item['id'][:70];number=2
+            while item['id'] in ids:item['id']=base+'-'+str(number);number+=1
+            section['updated_at']=new.get('updated_at',section.get('updated_at'))
+            section['items'].append(item);added.append(item['id']);ids.add(item['id']);headlines.add(headline_key(item['headline']));used|=urls
+            if item.get('term'):terms|=term_keys(item['term'])
+            for r in item['source_ids']:
+                if r not in known:known[r]=fresh[r];merged['sources'].append(fresh[r])
+    return merged,added
 
 def supported_draft(edition,evidence,day,previous=None):
     """Discard invalid articles, never alter their claims or relax edition gates."""
@@ -175,7 +203,7 @@ def supported_draft(edition,evidence,day,previous=None):
     if notes:print('Discarded unsupported/incomplete items: '+str(len(notes)),flush=True)
     return draft,notes
 
-def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on_validated=None):
+def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on_validated=None,topup=False):
     collected=collect_sources(config,now,request)
     research_usage={}
     if research:
@@ -190,6 +218,9 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
             if i%2==0 and i//2<len(new):collected.append(new[i//2])
     used_facts=set(previous.get('fact_urls',[]))|set(previous.get('all_fact_urls',[]))
     collected=[r for r in collected if r.get('kind')!='fact' or canonical_url(r['url']) not in used_facts]
+    # Do not offer pages already used for news, trends or careers this week.
+    already_read=set(previous.get('read_urls',[]))
+    collected=[r for r in collected if r.get('kind')=='fact' or canonical_url(r['url']) not in already_read]
     for row in collected:
         age=(datetime.fromisoformat(day).date()-datetime.fromisoformat(row['published_at']).astimezone(PARIS).date()).days
         row['allowed_current_news']=row.get('kind')=='world' and 0<=age<2
@@ -202,7 +233,8 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
     print('Retrieved evidence:',json.dumps(kinds),'publishers:',len({e['publisher'] for e in evidence}))
-    if kinds.get('world',0)<5 or kinds.get('startup',0)+kinds.get('innovation',0)<4:raise ValueError('Insufficient fresh world/startup evidence')
+    from backend.publication_state import PARTIAL,TOPUP
+    if not topup and (kinds.get('world',0)<PARTIAL['minimums'][0] or kinds.get('startup',0)+kinds.get('innovation',0)<PARTIAL['minimums'][1]):raise ValueError('Insufficient fresh world/startup evidence')
     raw,usage1=generate(evidence,day,config,previous)
     raw,discarded=supported_draft(raw,evidence,day,previous)
     if discarded:raw['_validation_notes']=discarded
@@ -210,22 +242,37 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     reviewed,usage2=audit(raw,evidence,day,config,previous)
     reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
     repair_usage={}
+    def check(candidate,floors=None):
+        return quality(trim_surplus(normalize_sections(candidate)),evidence,day,config,previous,floors)
     try:
-        edition=quality(trim_surplus(normalize_sections(reviewed)),evidence,day,config,previous)
+        edition=check(reviewed,TOPUP if topup else None)
     except ValueError as first_error:
         from backend import pipeline
+        if topup:raise
+        candidates=[reviewed]
         if pipeline._model_call_count and pipeline._model_call_count<config['max_calls']:
             print('One bounded correction for: '+str(first_error),flush=True)
             repair='CORRECTION: Fix this deterministic validation failure without adding unsupported facts: '+str(first_error)+'. Discarded invalid items: '+json.dumps(discarded)+'. Do not restore unsupported claims from discarded items. Fill missing slots with distinct genuinely supported topics. Every World Today item MUST cite a source with allowed_current_news=true. World Today MUST cover at least FOUR distinct named regions, excluding Global. Assign the region where the principal reported event occurs, not its potential worldwide impact. Every Startup Radar item MUST cite allowed_startup_report=true. Keep the required minimum coverage; replace stale stories using the fresh evidence. Return the complete seven-section edition JSON.'
-            reviewed['_validation_notes']=[repair]
-            reviewed,repair_usage=audit(reviewed,evidence,day,config,previous)
-            reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
-        try:
-            edition=quality(trim_surplus(normalize_sections(reviewed)),evidence,day,config,previous)
-        except ValueError as final_error:
+            draft=copy.deepcopy(reviewed);draft['_validation_notes']=[repair]
+            try:
+                corrected,repair_usage=audit(draft,evidence,day,config,previous)
+                corrected,discarded=supported_draft(corrected,evidence,day,previous)
+                candidates.insert(0,corrected);reviewed=corrected
+            except Exception as exc:
+                # The first draft already passed its own complete audit.
+                print('Correction unavailable: '+type(exc).__name__+'; keeping the audited draft.',flush=True)
+        edition=None;final_error=first_error
+        for floors in (None,PARTIAL):
+            for candidate in candidates:
+                try:edition=check(candidate,floors);break
+                except ValueError as exc:
+                    if floors is None:final_error=exc
+            if edition:break
+        if not edition:
             Path('artifacts').mkdir(exist_ok=True)
             Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(final_error),'initial_error':str(first_error),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
-            raise
+            raise final_error
+        if floors is PARTIAL:print('PARTIAL EDITION: publishing every verified item now; later runs add what is missing. Reason: '+str(final_error),flush=True)
     except TypeError as exc:
         Path('artifacts').mkdir(exist_ok=True)
         Path('artifacts/validation-diagnostic.json').write_text(json.dumps({'error':str(exc),'counts':{s.get('name','unknown'):len(s.get('items',[])) for s in (reviewed.get('sections',[]) if isinstance(reviewed,dict) else [])},'source_count':len(evidence),'discarded_items':discarded[:50],'eligible_startup_sources':sum(bool(s.get('allowed_startup_report')) for s in evidence)},indent=2))
@@ -330,10 +377,18 @@ def main():
     config=json.loads((ROOT/'config.json').read_text());now=datetime.now(PARIS);day=now.date().isoformat();db=Database();token=str(uuid.uuid4())
     rows=request(db.url+'editions?select=edition_date,published_at,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
     previous=extend_history(history(rows),ROOT.parent/'frontend/public/data/history.json');current=next((r for r in rows if r['edition_date']==day),None)
+    from backend.publication_state import needs_topup
+    topup=False
     if not args.test_live and current and not args.refresh_today:
-        print('Already published for '+day+'; duplicate run makes no AI calls');return
+        if args.prepare_only or not config.get('auto_publish') or not needs_topup(current,now):
+            print('Already published for '+day+'; duplicate run makes no AI calls');return
+        logs=request(db.url+'generation_logs?edition_date=eq.'+day+'&select=status,started_at',headers=db.headers)
+        started=datetime.fromisoformat(logs[0]['started_at'].replace('Z','+00:00')) if logs else None
+        if started and (now-started).total_seconds()<config.get('min_retry_minutes',60)*60:
+            print('SKIP: partial edition is live; next attempt to complete it waits for the cooldown.');return
+        topup=True;print('TOP-UP: the live edition is incomplete; looking only for verified additions.',flush=True)
     # Draft reuse precedes reservation recovery and every possible model call.
-    if not args.test_live and not args.refresh_today:
+    if not args.test_live and not args.refresh_today and not topup:
         draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
         if draft:
             payload=draft[0]['payload']
@@ -349,7 +404,7 @@ def main():
                 resume_photo_draft(payload,db,day,now,previous,config,request)
                 print('REUSED audited prepared edition; published with zero new AI calls.');return
     claimed=False
-    if args.retry_failed and not args.test_live:
+    if args.retry_failed and not args.test_live and not topup:
         from backend.retries import recover_retry_slot,RetryDeferred
         # Only an explicit repository-owner manual retry may bypass the cooldown.
         # Watchdog/cron/fallback dispatches always retain the normal cost limit.
@@ -359,8 +414,10 @@ def main():
         except RetryDeferred as exc:
             print('SKIP: '+str(exc)+'; later scheduled recovery remains enabled.');return
     if not args.test_live:
-        claim='claim_refresh' if args.refresh_today and current else 'claim_generation'
+        claim='claim_refresh' if (args.refresh_today or topup) and current else 'claim_generation'
         if not db.rpc(claim,{'p_day':day,'p_token':token}):
+            if topup:
+                print('SKIP: another publication is active; the live edition stays unchanged.');return
             draft=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.draft&select=payload',headers=db.headers)
             if draft and draft[0]['payload'].get('automation',{}).get('status')=='validated' and completed_audit(draft[0]['payload']) and config.get('auto_publish'):
                 if args.prepare_only:
@@ -384,7 +441,13 @@ def main():
             from backend.discovery import research as discover
             from backend.pipeline import model_request
             research_fn=lambda seed,now,previous,cfg,req:discover(seed,now,previous,cfg,req,model_request)
-        edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit,research_fn,on_validated=retain_content)
+        edition,evidence,usage=run_pipeline(config,day,now,previous,request,generate,audit,research_fn,on_validated=None if topup else retain_content,topup=topup)
+        if topup:
+            edition,added=merge_additions(current['payload'],edition)
+            if not added:
+                db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':'Top-up found no verified addition; live edition unchanged'})
+                print('TOP-UP: nothing new passed every check; live edition unchanged.');return
+            print('TOP-UP: '+str(len(added))+' verified items added; existing text unchanged.',flush=True)
         Path('artifacts').mkdir(exist_ok=True)
         # Do not publish full evidence or private credentials as public repository files/artifacts.
         result={'status':'validated_test' if args.test_live else 'validated_candidate','base_publication':current['published_at'] if current else None,'edition':edition,'usage':usage}
@@ -403,7 +466,7 @@ def main():
             return
         if not config.get('auto_publish'):raise ValueError('Automatic publication disabled')
         if not completed_audit(edition):raise ValueError('A completed content/source audit is required before automatic publication')
-        if args.refresh_today and current:
+        if (args.refresh_today or topup) and current:
             db.rpc('publish_refresh',{'p_day':day,'p_token':token,'p_expected_published_at':current['published_at'],'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
         else:
             db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':edition,'p_usage':usage,'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
@@ -411,7 +474,7 @@ def main():
         published=request(db.url+'editions?edition_date=eq.'+day+'&status=eq.published&select=edition_date',headers=db.headers)
         if not published:raise ValueError('Publication not visible after saving')
         result['status']='published';Path('artifacts/automation-result.json').write_text(json.dumps(result,indent=2))
-        print('AUTO-PUBLISHED '+day+' — all five reader sections validated; '+str(usage['photos'])+' photos')
+        print('AUTO-PUBLISHED '+day+' — all five reader sections present; '+str(usage['photos'])+' photos')
     except Exception as exc:
         import traceback
         frames=traceback.extract_tb(exc.__traceback__)
@@ -425,6 +488,8 @@ def main():
                 except Exception:pass
             try:db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__+': '+(str(exc)[:160] if isinstance(exc,ValueError) else 'request failed')})
             except Exception:pass
+        if topup:
+            print('TOP-UP FAILED: '+type(exc).__name__+'; the live edition is unchanged and stays online.',file=sys.stderr);return
         print('AUTOMATION FAILED: '+type(exc).__name__+': '+(str(exc)[:250] if isinstance(exc,ValueError) else str(getattr(exc,'code','request failed')))+'; last successful edition preserved',file=sys.stderr)
         raise SystemExit(1)
 if __name__=='__main__':main()

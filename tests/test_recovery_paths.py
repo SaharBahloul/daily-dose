@@ -42,7 +42,7 @@ class RecoveryPaths(unittest.TestCase):
         req=Mock(side_effect=[[row],[row]])
         self.assertTrue(recover_retry_slot(self.db,self.day,self.now+timedelta(minutes=61),req,min_retry_minutes=60))
     def test_only_explicit_owner_operator_retry_bypasses_cooldown(self):
-        for operator,minutes in [('false',60),('true',0)]:
+        for operator,minutes in [('false',28),('true',0)]:
             with patch.dict(os.environ,{'OPERATOR_RETRY':operator}),patch('sys.argv',['automation','--retry-failed']),patch('backend.pipeline.Database',return_value=self.db),patch('backend.pipeline.request',return_value=[]),patch('backend.retries.recover_retry_slot',side_effect=RetryDeferred('test cooldown')) as retry,patch('backend.automation.run_pipeline') as pipeline:
                 main();self.assertEqual(retry.call_args.kwargs['min_retry_minutes'],minutes);pipeline.assert_not_called()
     def test_watchdog_dispatches_export_only_for_database_saved_edition(self):

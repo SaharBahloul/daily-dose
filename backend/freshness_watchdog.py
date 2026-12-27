@@ -6,23 +6,26 @@ from backend.pipeline import request
 from backend.schedule_gate import PARIS,watchdog_due
 from backend.verify_delivery import SITE,PUBLIC_HEADERS
 
-def live_today(now,fetch):
+def live_row(now,fetch):
+    """Return the readable current-day public edition, or None."""
     today=now.astimezone(PARIS).date().isoformat()
     try:
         index=fetch(SITE+'/data/index.json?freshness='+today,headers={**PUBLIC_HEADERS,'Cache-Control':'no-cache'},timeout=20)
         latest=index.get('latest',{})
-        if latest.get('edition_date')!=today or not re.fullmatch(r'/data/editions/[a-zA-Z0-9._-]+\.json',latest.get('path','')):return False
+        if latest.get('edition_date')!=today or not re.fullmatch(r'/data/editions/[a-zA-Z0-9._-]+\.json',latest.get('path','')):return None
         row=fetch(SITE+latest['path'],headers=PUBLIC_HEADERS,timeout=20)
-        if row.get('edition_date')!=today or row.get('published_at')!=latest.get('published_at'):return False
+        if row.get('edition_date')!=today or row.get('published_at')!=latest.get('published_at'):return None
         from backend.publication_state import current_publication
-        if not current_publication(row,now):return False
+        if not current_publication(row,now):return None
         payload=row['payload']
         from backend.photos import validate_required
         config=json.loads((Path(__file__).parent/'config.json').read_text())
         if config.get('require_all_story_photos',False):validate_required(payload)
-        return True
+        return row
     except Exception as exc:
-        print('PUBLIC CHECK FAILED: '+type(exc).__name__+'; will recover or alert without exposing response bodies.');return False
+        print('PUBLIC CHECK FAILED: '+type(exc).__name__+'; will recover or alert without exposing response bodies.');return None
+
+def live_today(now,fetch):return live_row(now,fetch) is not None
 
 def published_today(now,fetch=request):
     """Use the public read-only API to distinguish delivery loss from missing text."""
@@ -45,13 +48,18 @@ def recent_active(run,now):
 
 def recover(now,repository,token,fetch=request):
     if not re.fullmatch(r'[\w.-]+/[\w.-]+',repository):raise ValueError('Invalid repository')
-    if live_today(now,fetch):
-        print('RECOVERY SKIP: complete current-day edition is live; zero generation or deployment requests.');return 'fresh'
+    from backend.publication_state import needs_topup
+    row=live_row(now,fetch);topup=row is not None and needs_topup(row,now)
+    if row is not None and not topup:
+        print('RECOVERY SKIP: current-day edition is live; zero generation or deployment requests.');return 'fresh'
     headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'}
     endpoint='https://api.github.com/repos/'+repository+'/actions/workflows/daily-edition.yml'
     runs=fetch(endpoint+'/runs?branch=main&per_page=100',headers=headers,timeout=20)
     if any(recent_active(r,now) for r in runs.get('workflow_runs',[])):
         print('RECOVERY SKIP: a recent daily publication/recovery is active; a later watchdog tick checks again.');return 'already_running'
+    if topup:
+        fetch(endpoint+'/dispatches',data={'ref':'main','inputs':{'retry_failed':'true'}},headers=headers,method='POST',timeout=20)
+        print('TOP-UP DISPATCH: partial edition stays live while verified additions are searched.');return 'topup_dispatched'
     try:exists=published_today(now,fetch)
     except Exception as exc:
         print('DATABASE CHECK FAILED: '+type(exc).__name__+'; dispatching guarded idempotent recovery.');exists=None

@@ -1,5 +1,5 @@
 {
-  "max_input_chars": 220000,
+  "max_input_chars": 250000,
   "max_output_tokens": 16000,
   "max_calls": 4,
   "max_retries": 1,
@@ -471,5 +471,5 @@
   "photo_provider_cooldowns": {
     "api.openverse.org": "2026-12-25T03:53:00+00:00"
   },
-  "min_retry_minutes": 60
+  "min_retry_minutes": 28
 }
