@@ -1,5 +1,5 @@
 {
-  "max_input_chars": 250000,
+  "max_input_chars": 280000,
   "max_output_tokens": 16000,
   "max_calls": 4,
   "max_retries": 1,
@@ -293,7 +293,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     },
     {
@@ -307,7 +307,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     },
     {
@@ -321,7 +321,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     },
     {
@@ -335,7 +335,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     },
     {
@@ -349,7 +349,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     },
     {
@@ -363,7 +363,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     },
     {
@@ -377,7 +377,7 @@
       "importance": 0.8,
       "education": 0.8,
       "fetch_article": true,
-      "fetch_article_max": 4,
+      "fetch_article_max": 10,
       "max_items": 20
     }
   ],

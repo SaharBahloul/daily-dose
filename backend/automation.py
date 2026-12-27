@@ -382,9 +382,10 @@ def main():
     if not args.test_live and current and not args.refresh_today:
         if args.prepare_only or not config.get('auto_publish') or not needs_topup(current,now):
             print('Already published for '+day+'; duplicate run makes no AI calls');return
-        logs=request(db.url+'generation_logs?edition_date=eq.'+day+'&select=status,started_at',headers=db.headers)
+        logs=request(db.url+'generation_logs?edition_date=eq.'+day+'&select=status,started_at,error',headers=db.headers)
         started=datetime.fromisoformat(logs[0]['started_at'].replace('Z','+00:00')) if logs else None
-        if started and (now-started).total_seconds()<config.get('min_retry_minutes',60)*60:
+        from backend.retries import attempt_spacing,cooldown_minutes
+        if started and (now-started).total_seconds()<cooldown_minutes(logs[0],attempt_spacing(now,config.get('min_retry_minutes',28)))*60:
             print('SKIP: partial edition is live; next attempt to complete it waits for the cooldown.');return
         topup=True;print('TOP-UP: the live edition is incomplete; looking only for verified additions.',flush=True)
     # Draft reuse precedes reservation recovery and every possible model call.
@@ -405,12 +406,12 @@ def main():
                 print('REUSED audited prepared edition; published with zero new AI calls.');return
     claimed=False
     if args.retry_failed and not args.test_live and not topup:
-        from backend.retries import recover_retry_slot,RetryDeferred
+        from backend.retries import attempt_spacing,recover_retry_slot,RetryDeferred
         # Only an explicit repository-owner manual retry may bypass the cooldown.
         # Watchdog/cron/fallback dispatches always retain the normal cost limit.
         operator=os.environ.get('OPERATOR_RETRY')=='true'
         if operator:print('OPERATOR RETRY: explicit owner request; one retry may bypass the failed-attempt cooldown. AI call cap and database lock remain enforced.')
-        try:recover_retry_slot(db,day,now,request,min_retry_minutes=0 if operator else config.get('min_retry_minutes',60))
+        try:recover_retry_slot(db,day,now,request,min_retry_minutes=0 if operator else attempt_spacing(now,config.get('min_retry_minutes',28)))
         except RetryDeferred as exc:
             print('SKIP: '+str(exc)+'; later scheduled recovery remains enabled.');return
     if not args.test_live:
@@ -486,7 +487,7 @@ def main():
                     db.rpc('save_generation',{'p_day':day,'p_token':token,'p_payload':validated_content,'p_usage':{'calls':pipeline._model_call_count,'status':'photos_pending'},'p_provider':os.environ['AI_PROVIDER'],'p_model':os.environ['AI_MODEL']})
                     print('Audited content retained privately; next recovery resumes publication without another AI generation.',flush=True)
                 except Exception:pass
-            try:db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__+': '+(str(exc)[:160] if isinstance(exc,ValueError) else 'request failed')})
+            try:db.rpc('fail_generation',{'p_day':day,'p_token':token,'p_error':type(exc).__name__+': '+(str(exc)[:160] if isinstance(exc,ValueError) else 'HTTP '+str(exc.code) if hasattr(exc,'code') else 'request failed')})
             except Exception:pass
         if topup:
             print('TOP-UP FAILED: '+type(exc).__name__+'; the live edition is unchanged and stays online.',file=sys.stderr);return
