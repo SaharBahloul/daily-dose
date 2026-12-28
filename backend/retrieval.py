@@ -134,7 +134,14 @@ def licensed_photo(page,query,request,avoid=None):
     if any(label in categories for label in ('diagrams of','logos of','maps of','paintings by','drawings of')):return None
     if any(label in media for label in ('ai-generated','ai generated','computer-generated','midjourney','stable diffusion')):return None
     if any(label in media for label in ('illustration','lithograph','cartoon','engraving','artist impression',"artist's impression",'magazine cover','cover art')):return None
-    if getattr(request,'modern',False) and (re.search(r'\b(?:1[0-8][0-9]{2}|19[0-8][0-9])\b',filename) or re.search(r'\b(?:[1-9]|1[0-9])(?:st|nd|rd|th) century\b',media)):return None
+    if getattr(request,'modern',False) and (re.search(r'(?<!\d)(?:1[5-8][0-9]{2}|19[0-8][0-9])(?!\d)',filename) or re.search(r'\b(?:[1-9]|1[0-9])(?:st|nd|rd|th) century\b',media)):return None
+    if getattr(request,'modern',False):
+        # A daguerreotype of the Capitol must not illustrate today's news.
+        years=[int(y) for y in re.findall(r'(?<!\d)(1[5-9][0-9]{2}|20[0-9]{2})(?!\d)',text_only(m.get('DateTimeOriginal',{}).get('value','')))]
+        if years and max(years)<1990:return None
+        if re.search(r'\b(?:daguerreotype|glass negative|stereocard|albumen|sepia|circa 1[89]\d\d|historical photo(?:graph)?)\b',media):return None
+    width=info.get('thumbwidth') or info.get('width')
+    if isinstance(width,int) and width<640:return None
     license_url=m.get('LicenseUrl',{}).get('value','').replace('http:','https:')
     if not (lic.startswith('CC BY') or lic in ('CC0','Public domain')) or not credit or len(credit)>1000 or not safe_url(url,('wikimedia.org',)):return None
     if not safe_url(info.get('descriptionurl',''),('commons.wikimedia.org',)) or (license_url and not safe_url(license_url)):return None

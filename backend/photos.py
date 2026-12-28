@@ -77,8 +77,11 @@ def queries(article,sources):
             if 2<=len(query)<=80 and len(query.split())<=9 and not re.search(r'\b(chart|diagram|illustration|infographic|interface|rendering)\b',query,re.I) and query.casefold() not in {q.casefold() for q in result}:result.append(query)
     return result[:5]
 
+# Photographs the owner does not want: remove an address here to allow it again.
+REJECTED=set(json.loads((ROOT/'photo-rejected.json').read_text()))
+
 def valid_photo(photo):
-    return isinstance(photo,dict) and safe_url(photo.get('url',''),('wikimedia.org',)) and safe_url(photo.get('source_url',''),('commons.wikimedia.org',)) and all(isinstance(photo.get(k),str) and photo[k].strip() for k in ('credit','caption','alt','license')) and (photo['license'].startswith('CC BY') or photo['license'] in ('CC0','Public domain')) and (photo['license']=='Public domain' or safe_url(photo.get('license_url','')))
+    return isinstance(photo,dict) and photo.get('source_url') not in REJECTED and safe_url(photo.get('url',''),('wikimedia.org',)) and safe_url(photo.get('source_url',''),('commons.wikimedia.org',)) and all(isinstance(photo.get(k),str) and photo[k].strip() for k in ('credit','caption','alt','license')) and (photo['license'].startswith('CC BY') or photo['license'] in ('CC0','Public domain')) and (photo['license']=='Public domain' or safe_url(photo.get('license_url','')))
 
 def validate_required(edition,previous=None,retained=None,fetch=None):
     seen=set();missing=[];required=0;covered=0;old=set((previous or {}).get('used_images',[]));retained=retained or {}
@@ -139,7 +142,8 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
     manifest=json.loads((ROOT/'article-photos.json').read_text())
     library=json.loads((ROOT/'context-photo-library.json').read_text())
     required=[a for s in edition['sections'] if s['name'] in REQUIRED for a in s['items']]
-    startups={a['id'] for s in edition['sections'] if s['name']=='Startup Radar' for a in s['items']}
+    # Only the historical facts may use an old photograph.
+    facts={a['id'] for s in edition['sections'] if s['name']=='Two Facts of the Day' for a in s['items']}
     optional=[a for s in edition['sections'] if s['name'] not in REQUIRED|{'English Vocabulary'} for a in s['items']]
     plans={};assigned=set()
     subjects=json.loads((ROOT/'photo-subjects.json').read_text());pool_pages=None
@@ -192,7 +196,7 @@ def attach(edition,evidence,request,limit=32,used_images=None,preserve_existing=
                 choices=plans.get(article['id'],[])
                 if round_>=len(choices):continue
                 query=choices[round_];key=query.casefold();photo=None
-                fetch.modern=article['id'] in startups or key in PLACE_QUERIES;fetch.neutral=key in PLACE_QUERIES
+                fetch.modern=article['id'] not in facts;fetch.neutral=key in PLACE_QUERIES
                 for candidate in cached.get(key,[]):
                     if not valid_photo(candidate) or photo_id(candidate) in avoid:continue
                     try:fetch(candidate['url'],headers={'User-Agent':USER_AGENT},method='HEAD',timeout=10)

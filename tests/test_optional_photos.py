@@ -64,6 +64,21 @@ class OptionalPhotoPipelineTests(unittest.TestCase):
         self.assertIsNone(licensed_photo(page('Downtown Port au Prince after earthquake'),'Port-au-Prince',neutral))
         self.assertIsNone(licensed_photo(page('Kyiv square','Euromaidan protest'),'Kyiv',neutral))
         self.assertIsNotNone(licensed_photo(page('Beirut Corniche','Seafront of Beirut'),'Beirut',neutral))
+    def test_old_or_tiny_photos_are_refused_for_current_stories(self):
+        modern=Mock(return_value=b'');modern.modern=True;modern.neutral=False;facts=Mock(return_value=b'');facts.modern=False;facts.neutral=False
+        self.assertIsNone(licensed_photo(page('Capitol1846'),'United States Capitol',modern))
+        for date,expected in [('circa 1907',False),('1846-01-01',False),('2019-05-02 10:00:00',True)]:
+            p=page('Central Market Port-au-Prince');p['imageinfo'][0]['extmetadata']['DateTimeOriginal']={'value':date}
+            self.assertEqual(licensed_photo(p,'Port-au-Prince',modern) is not None,expected,date)
+            self.assertIsNotNone(licensed_photo(p,'Port-au-Prince',facts))
+        small=page('Biotechnology laboratory');small['imageinfo'][0]['thumbwidth']=339
+        self.assertIsNone(licensed_photo(small,'biotechnology laboratory',modern))
+    def test_rejected_photo_is_replaced_and_the_others_stay(self):
+        from backend.photos import REJECTED
+        e=self.edition();good=licensed_photo(page('Port-au-Prince seafront'),'Port-au-Prince',Mock(return_value=b''));bad={**good,'source_url':sorted(REJECTED)[0]}
+        e['sections'][0]['items'][0]['image']=good;e['sections'][1]['items'][0]['image']=bad
+        with patch('backend.photos.time.sleep'):out=prepare({'payload':e,'published_at':'2026-12-28T05:25:12+00:00'},{},self.wikimedia,{**CONFIG,'cached_photo_enrichment':False,'photo_all_sections':True})['edition']
+        self.assertEqual(out['sections'][0]['items'][0]['image'],good);self.assertNotEqual(out['sections'][1]['items'][0].get('image'),bad)
     def test_project_identity_and_isolated_trigger(self):
         self.assertIn('github.com/SaharBahloul/daily-dose',USER_AGENT)
         workflow=(ROOT/'.github/workflows/daily-edition.yml').read_text();job=workflow[workflow.index('\n  photos:'):]
