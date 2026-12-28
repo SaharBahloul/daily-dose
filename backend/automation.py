@@ -378,8 +378,10 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     for section in edition['sections']:
         for article in section['items']:
             article.pop('evidence_quotes',None)
-            article.pop('photo_query',None)
-            article.pop('photo_context_query',None)
+            # The separate photo job needs these subjects. They stay private:
+            # export_public only copies whitelisted reader fields.
+            if not config.get('publish_text_first',False):
+                article.pop('photo_query',None);article.pop('photo_context_query',None)
     usage={'calls':pipeline._model_call_count or 2,'research':research_usage,'generation':usage1,'evidence_audit':usage2,'bounded_correction':repair_usage,'photos':photos,'source_counts':kinds}
     from backend.schema import validate_storage_text
     validate_storage_text(edition)

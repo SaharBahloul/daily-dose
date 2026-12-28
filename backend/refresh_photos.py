@@ -15,7 +15,7 @@ def prepare(row,previous,fetch,config):
     if not completed_audit(edition):raise ValueError('Photo refresh requires an existing audited edition')
     before=body_digest(edition)
     retained={a['id']:photo_id(a['image']) for s in edition['sections'] for a in s['items'] if a.get('image')}
-    target={'sections':[s for s in edition['sections'] if s['name'] in ('World Today','Startup Radar')]}
+    target={'sections':[s for s in edition['sections'] if s['name'] in ('World Today','Startup Radar') or config.get('photo_all_sections') and s['name']!='English Vocabulary']}
     attach_photos(target,edition['sources'],fetch,config['max_photo_lookups'],previous.get('used_images',[]),preserve_existing=True,cached_only=config.get('cached_photo_enrichment',False))
     if body_digest(edition)!=before:raise ValueError('Photo refresh changed audited text or sources')
     if config.get('require_all_story_photos',False):coverage=validate_required(edition,previous,retained)

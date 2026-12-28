@@ -207,3 +207,17 @@ jobs:
       - name: Failure notice
         if: failure()
         run: echo '::error::Daily Dose run failed. Last published edition remains available. Scheduled recovery checks run every 30 minutes from 06:00 Paris until midnight, with bounded AI retry cooldowns; each retains all validation gates. If all attempts fail, the previous dated edition remains visible. Inspect workflow notifications.'
+  photos:
+    # Separate and optional: a problem here never affects the published text.
+    needs: edition
+    if: needs.edition.result == 'success' && inputs.test_photos != true && inputs.test_live != true && inputs.collect_only != true && inputs.verify_test_run == '' && inputs.verify_retries != true && inputs.verify_public_sources != true
+    continue-on-error: true
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ask the separate photo workflow to illustrate the live edition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run optional-photos.yml --repo "$GITHUB_REPOSITORY" --ref main || echo 'Photo request skipped; text edition stays online.'

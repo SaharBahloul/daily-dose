@@ -15,7 +15,7 @@ def main():
     rows=request(db.url+'editions?select=edition_date,published_at,payload,status&status=eq.published&order=edition_date.desc&limit=30',headers=db.headers)
     current=next((r for r in rows if r['edition_date']==day),None)
     if not current:print('No current edition yet; optional photos skipped. Text publication has priority.');return
-    config=json.loads((root/'config.json').read_text());config.update(cached_photo_enrichment=True,require_all_story_photos=False)
+    config=json.loads((root/'config.json').read_text());config.update(cached_photo_enrichment=False,require_all_story_photos=False,photo_all_sections=True)
     previous=extend_history(history(rows),root.parent/'frontend/public/data/history.json')
     result=prepare(current,previous,request,config);edition=result['edition']
     if image_map(edition)==image_map(current['payload']):print('No additional photos available; published text remains online.');return

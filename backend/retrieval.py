@@ -99,6 +99,9 @@ def collect_sources(config,now,request):
             if rows:unique.append(rows.pop(0))
     return unique
 
+# Wikimedia asks automated clients to identify the project and a contact page.
+USER_AGENT='DailyDose/1.0 (https://daily-dose-heh.pages.dev; https://github.com/SaharBahloul/daily-dose)'
+
 def licensed_photo(page,query,request,avoid=None):
     info=page.get('imageinfo',[{}])[0];m=info.get('extmetadata',{})
     lic=m.get('LicenseShortName',{}).get('value','');url=info.get('thumburl',info.get('url',''));credit=text_only(m.get('Artist',{}).get('value',''))
@@ -122,6 +125,11 @@ def licensed_photo(page,query,request,avoid=None):
     # A building photograph can include flags, a mural or a company logo.
     # Those incidental words in its description do not make it an illustration.
     if any(word in filename for word in ('logo','diagram','map.svg','flag','cartoon','illustration','montage','chart','screenshot','rendering','drawing','painting','engraving','lithograph','oil on canvas','postcard','stereograph','advertisement')):return None
+    # A city photograph only shows the place. One taken at another disaster,
+    # battle or protest would wrongly suggest it documents today's story.
+    if getattr(request,'neutral',False) and re.search(r'\b(?:earthquake|hurricane|cyclone|flood(?:s|ed|ing)?|ruins?|rubble|destroyed|damaged?|destruction|explosion|bomb(?:ed|ing)?|attack|war|battle|soldiers?|army|navy|military|protests?|protesters|demonstration|demonstrators|riots?|euromaidan|refugees?|funeral)\b',media):return None
+    # Never illustrate a story with graphic or identifying images of victims.
+    if re.search(r'\b(?:corpses?|dead bod(?:y|ies)|bodies|casualt(?:y|ies)|wounded|injured|massacre|execution|autopsy|mass grave|surgery|naked|nude)\b',media):return None
     categories=m.get('Categories',{}).get('value','').lower()
     if any(label in categories for label in ('diagrams of','logos of','maps of','paintings by','drawings of')):return None
     if any(label in media for label in ('ai-generated','ai generated','computer-generated','midjourney','stable diffusion')):return None
@@ -133,7 +141,7 @@ def licensed_photo(page,query,request,avoid=None):
     photo=dict(url=url,alt=query+' — context photograph',caption='Context photograph: '+text_only(m.get('ImageDescription',{}).get('value',query))[:220]+'. This image does not document the reported development.',credit=credit,source_url=info['descriptionurl'],license=lic,license_url=license_url)
     from backend.freshness import photo_id
     if photo_id(photo) in (avoid or set()):return None
-    request(url,headers={'User-Agent':'DailyDose/1.0'},method='HEAD',timeout=10)
+    request(url,headers={'User-Agent':USER_AGENT},method='HEAD',timeout=10)
     return photo
 
 def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=None):
@@ -145,19 +153,19 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=
         if title not in cache:
             cache[title]=None
             try:
-                summary=request('https://en.wikipedia.org/api/rest_v1/page/summary/'+urllib.parse.quote(title,safe=''),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+                summary=request('https://en.wikipedia.org/api/rest_v1/page/summary/'+urllib.parse.quote(title,safe=''),headers={'User-Agent':USER_AGENT},timeout=10)
                 url=summary.get('originalimage',{}).get('source','');files=[]
                 if safe_url(url,('wikimedia.org',)):files.append('File:'+urllib.parse.unquote(urllib.parse.urlsplit(url).path.rsplit('/',1)[1]))
                 # Page images provide multiple real views of the same subject,
                 # without depending on the overloaded Commons search index.
                 try:
-                    extra=request('https://en.wikipedia.org/w/api.php?'+urllib.parse.urlencode(dict(action='query',format='json',titles=title,prop='images',imlimit=12)),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+                    extra=request('https://en.wikipedia.org/w/api.php?'+urllib.parse.urlencode(dict(action='query',format='json',titles=title,prop='images',imlimit=12)),headers={'User-Agent':USER_AGENT},timeout=10)
                     for page in extra.get('query',{}).get('pages',{}).values():files.extend(i['title'] for i in page.get('images',[]))
                 except Exception:pass
                 files=list(dict.fromkeys(files))[:13]
                 if not files:continue
                 params=dict(action='query',format='json',titles='|'.join(files),prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
-                data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+                data=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':USER_AGENT},timeout=10)
                 candidates=[]
                 pages=list(data.get('query',{}).get('pages',{}).values())
                 rank={name.replace('_',' ').casefold():i for i,name in enumerate(files)}
@@ -184,7 +192,7 @@ def direct_subject_photo(query,subject,request,cache,reference_title=None,avoid=
 def openverse_photo(query,request,avoid,subject=None,_page=1):
     """Independent free image index; licenses are rechecked on Commons itself."""
     params=dict(q=query,source='wikimedia',page_size=20,page=_page,mature='false',license='by,by-sa,cc0,pdm')
-    data=request('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=12)
+    data=request('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(params),headers={'User-Agent':USER_AGENT},timeout=12)
     titles=[];pageids=[]
     for image in data.get('results',[]):
         landing=image.get('foreign_landing_url','')
@@ -199,7 +207,7 @@ def openverse_photo(query,request,avoid,subject=None,_page=1):
     selectors=([{'titles':'|'.join(titles[:20])}] if titles else [])+([{'pageids':'|'.join(pageids[:20])}] if pageids else [])
     for selector in selectors:
         params=dict(action='query',format='json',**selector,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=1000)
-        files=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'DailyDose/1.0'},timeout=10)
+        files=request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':USER_AGENT},timeout=10)
         for page in files.get('query',{}).get('pages',{}).values():
             try:
                 photo=licensed_photo(page,query,request,avoid)

@@ -46,3 +46,7 @@ While a partial edition is live, the watchdog dispatches the normal workflow for
 ## Editorial preferences that never block
 
 After the audit, Startup Radar items that are not a company's own funding, product, deal or expansion are removed, but never below the partial-edition floor of two. If at least three news, startup, trend or career texts are much shorter than their sources allow, one spare AI request may lengthen them. The longer version must pass every check; any error or weaker result keeps the already valid edition. Sources that only provide a short public excerpt keep a short text.
+
+## Photographs
+
+After each successful publication, an isolated job asks the optional photo workflow to run. It uses the private photo subject written with each article, then a neutral place or sector subject, and searches Wikipedia, Wikimedia Commons and Openverse for at most six minutes. Only licensed, relevant, non-graphic and recently unused photographs are added. Text is never changed, no AI request is made, and articles without a suitable photograph stay without one.

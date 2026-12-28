@@ -1,0 +1,366 @@
+[
+ {
+  "pattern": "\\b(?:haiti|haitian)\\b",
+  "query": "Port-au-Prince"
+ },
+ {
+  "pattern": "\\b(?:serbia|serbian|belgrade)\\b",
+  "query": "Belgrade"
+ },
+ {
+  "pattern": "\\b(?:beirut|lebanon|lebanese|hezbollah)\\b",
+  "query": "Beirut"
+ },
+ {
+  "pattern": "\\b(?:bangladesh|bangladeshi|dhaka)\\b",
+  "query": "Dhaka"
+ },
+ {
+  "pattern": "\\b(?:ukraine|ukrainian|kyiv)\\b",
+  "query": "Kyiv"
+ },
+ {
+  "pattern": "\\b(?:russia|russian|moscow|kremlin)\\b",
+  "query": "Moscow"
+ },
+ {
+  "pattern": "\\b(?:cuba|cuban|havana)\\b",
+  "query": "Havana"
+ },
+ {
+  "pattern": "\\b(?:yemen|yemeni|taiz)\\b",
+  "query": "Taiz"
+ },
+ {
+  "pattern": "\\b(?:south sudan)\\b",
+  "query": "Juba"
+ },
+ {
+  "pattern": "\\b(?:sudan|sudanese|khartoum)\\b",
+  "query": "Khartoum"
+ },
+ {
+  "pattern": "\\b(?:ecuador|ecuadorian)\\b",
+  "query": "Quito"
+ },
+ {
+  "pattern": "\\b(?:nepal|nepali|nepalese)\\b",
+  "query": "Kathmandu"
+ },
+ {
+  "pattern": "\\b(?:gaza)\\b",
+  "query": "Gaza City"
+ },
+ {
+  "pattern": "\\b(?:israel|israeli)\\b",
+  "query": "Jerusalem"
+ },
+ {
+  "pattern": "\\b(?:palestin\\w*|west bank)\\b",
+  "query": "Ramallah"
+ },
+ {
+  "pattern": "\\b(?:iran|iranian|tehran)\\b",
+  "query": "Tehran"
+ },
+ {
+  "pattern": "\\b(?:iraq|iraqi)\\b",
+  "query": "Baghdad"
+ },
+ {
+  "pattern": "\\b(?:syria|syrian)\\b",
+  "query": "Damascus"
+ },
+ {
+  "pattern": "\\b(?:turkey|turkish|türkiye)\\b",
+  "query": "Ankara"
+ },
+ {
+  "pattern": "\\b(?:egypt|egyptian)\\b",
+  "query": "Cairo"
+ },
+ {
+  "pattern": "\\b(?:libya|libyan)\\b",
+  "query": "Tripoli, Libya"
+ },
+ {
+  "pattern": "\\b(?:tunisia|tunisian)\\b",
+  "query": "Tunis"
+ },
+ {
+  "pattern": "\\b(?:algeria|algerian)\\b",
+  "query": "Algiers"
+ },
+ {
+  "pattern": "\\b(?:morocco|moroccan)\\b",
+  "query": "Rabat"
+ },
+ {
+  "pattern": "\\b(?:nigeria|nigerian|lagos)\\b",
+  "query": "Lagos"
+ },
+ {
+  "pattern": "\\b(?:kenya|kenyan|nairobi)\\b",
+  "query": "Nairobi"
+ },
+ {
+  "pattern": "\\b(?:ethiopia|ethiopian)\\b",
+  "query": "Addis Ababa"
+ },
+ {
+  "pattern": "\\b(?:somalia|somali)\\b",
+  "query": "Mogadishu"
+ },
+ {
+  "pattern": "\\b(?:congo|congolese|kivu)\\b",
+  "query": "Goma"
+ },
+ {
+  "pattern": "\\b(?:south africa|south african)\\b",
+  "query": "Cape Town"
+ },
+ {
+  "pattern": "\\b(?:ghana|ghanaian)\\b",
+  "query": "Accra"
+ },
+ {
+  "pattern": "\\b(?:senegal|senegalese)\\b",
+  "query": "Dakar"
+ },
+ {
+  "pattern": "\\b(?:mali|malian)\\b",
+  "query": "Bamako"
+ },
+ {
+  "pattern": "\\b(?:tanzania|tanzanian)\\b",
+  "query": "Dar es Salaam"
+ },
+ {
+  "pattern": "\\b(?:uganda|ugandan)\\b",
+  "query": "Kampala"
+ },
+ {
+  "pattern": "\\b(?:rwanda|rwandan)\\b",
+  "query": "Kigali"
+ },
+ {
+  "pattern": "\\b(?:saudi|riyadh)\\b",
+  "query": "Riyadh"
+ },
+ {
+  "pattern": "\\b(?:uae|emirates|emirati|dubai)\\b",
+  "query": "Dubai"
+ },
+ {
+  "pattern": "\\b(?:qatar|qatari)\\b",
+  "query": "Doha"
+ },
+ {
+  "pattern": "\\b(?:jordan|jordanian)\\b",
+  "query": "Amman"
+ },
+ {
+  "pattern": "\\b(?:china|chinese|beijing)\\b",
+  "query": "Beijing"
+ },
+ {
+  "pattern": "\\b(?:taiwan|taiwanese)\\b",
+  "query": "Taipei"
+ },
+ {
+  "pattern": "\\b(?:japan|japanese|tokyo)\\b",
+  "query": "Tokyo"
+ },
+ {
+  "pattern": "\\b(?:south korea|south korean|seoul)\\b",
+  "query": "Seoul"
+ },
+ {
+  "pattern": "\\b(?:north korea|north korean)\\b",
+  "query": "Pyongyang"
+ },
+ {
+  "pattern": "\\b(?:vietnam|vietnamese)\\b",
+  "query": "Hanoi"
+ },
+ {
+  "pattern": "\\b(?:thailand|thai)\\b",
+  "query": "Bangkok"
+ },
+ {
+  "pattern": "\\b(?:indonesia|indonesian)\\b",
+  "query": "Jakarta"
+ },
+ {
+  "pattern": "\\b(?:philippines|philippine|filipino)\\b",
+  "query": "Manila"
+ },
+ {
+  "pattern": "\\b(?:malaysia|malaysian)\\b",
+  "query": "Kuala Lumpur"
+ },
+ {
+  "pattern": "\\b(?:singapore|singaporean)\\b",
+  "query": "Singapore"
+ },
+ {
+  "pattern": "\\b(?:myanmar|burmese)\\b",
+  "query": "Yangon"
+ },
+ {
+  "pattern": "\\b(?:pakistan|pakistani)\\b",
+  "query": "Islamabad"
+ },
+ {
+  "pattern": "\\b(?:afghanistan|afghan)\\b",
+  "query": "Kabul"
+ },
+ {
+  "pattern": "\\b(?:india|indian|delhi)\\b",
+  "query": "New Delhi"
+ },
+ {
+  "pattern": "\\b(?:sri lanka|sri lankan)\\b",
+  "query": "Colombo"
+ },
+ {
+  "pattern": "\\b(?:australia|australian|melbourne)\\b",
+  "query": "Melbourne"
+ },
+ {
+  "pattern": "\\b(?:new zealand)\\b",
+  "query": "Wellington"
+ },
+ {
+  "pattern": "\\b(?:france|french|paris)\\b",
+  "query": "Paris"
+ },
+ {
+  "pattern": "\\b(?:germany|german|berlin)\\b",
+  "query": "Berlin"
+ },
+ {
+  "pattern": "\\b(?:spain|spanish|madrid)\\b",
+  "query": "Madrid"
+ },
+ {
+  "pattern": "\\b(?:italy|italian|rome)\\b",
+  "query": "Rome"
+ },
+ {
+  "pattern": "\\b(?:portugal|portuguese)\\b",
+  "query": "Lisbon"
+ },
+ {
+  "pattern": "\\b(?:poland|polish)\\b",
+  "query": "Warsaw"
+ },
+ {
+  "pattern": "\\b(?:hungary|hungarian)\\b",
+  "query": "Budapest"
+ },
+ {
+  "pattern": "\\b(?:romania|romanian)\\b",
+  "query": "Bucharest"
+ },
+ {
+  "pattern": "\\b(?:greece|greek)\\b",
+  "query": "Athens"
+ },
+ {
+  "pattern": "\\b(?:netherlands|dutch)\\b",
+  "query": "Amsterdam"
+ },
+ {
+  "pattern": "\\b(?:belgium|belgian)\\b",
+  "query": "Brussels"
+ },
+ {
+  "pattern": "\\b(?:switzerland|swiss)\\b",
+  "query": "Bern"
+ },
+ {
+  "pattern": "\\b(?:sweden|swedish|malmö)\\b",
+  "query": "Malmö"
+ },
+ {
+  "pattern": "\\b(?:norway|norwegian|oslo)\\b",
+  "query": "Oslo"
+ },
+ {
+  "pattern": "\\b(?:denmark|danish|greenland)\\b",
+  "query": "Copenhagen"
+ },
+ {
+  "pattern": "\\b(?:finland|finnish)\\b",
+  "query": "Helsinki"
+ },
+ {
+  "pattern": "\\b(?:ireland|irish|dublin)\\b",
+  "query": "Dublin"
+ },
+ {
+  "pattern": "\\b(?:moldova|moldovan)\\b",
+  "query": "Chișinău"
+ },
+ {
+  "pattern": "\\b(?:georgia|georgian)\\b",
+  "query": "Tbilisi"
+ },
+ {
+  "pattern": "\\b(?:britain|british|england|london)\\b|(?-i:\\b(?:UK)(?!\\w))",
+  "query": "Palace of Westminster"
+ },
+ {
+  "pattern": "\\b(?:european union|european commission)\\b|(?-i:\\b(?:EU)(?!\\w))",
+  "query": "Berlaymont building"
+ },
+ {
+  "pattern": "\\b(?:nato)\\b",
+  "query": "NATO headquarters"
+ },
+ {
+  "pattern": "\\b(?:united nations)\\b|(?-i:\\b(?:UN)(?!\\w))",
+  "query": "Headquarters of the United Nations"
+ },
+ {
+  "pattern": "\\b(?:canada|canadian)\\b",
+  "query": "Ottawa"
+ },
+ {
+  "pattern": "\\b(?:mexico|mexican)\\b",
+  "query": "Mexico City"
+ },
+ {
+  "pattern": "\\b(?:venezuela|venezuelan)\\b",
+  "query": "Caracas"
+ },
+ {
+  "pattern": "\\b(?:colombia|colombian)\\b",
+  "query": "Bogotá"
+ },
+ {
+  "pattern": "\\b(?:brazil|brazilian)\\b",
+  "query": "Brasília"
+ },
+ {
+  "pattern": "\\b(?:argentina|argentine|argentinian)\\b",
+  "query": "Buenos Aires"
+ },
+ {
+  "pattern": "\\b(?:chile|chilean)\\b",
+  "query": "Santiago"
+ },
+ {
+  "pattern": "\\b(?:peru|peruvian)\\b",
+  "query": "Lima"
+ },
+ {
+  "pattern": "\\b(?:bolivia|bolivian)\\b",
+  "query": "La Paz"
+ },
+ {
+  "pattern": "\\b(?:united states|american|washington|trump|congress)\\b|(?-i:\\b(?:US|U\\.S\\.)(?!\\w))",
+  "query": "United States Capitol"
+ }
+]
