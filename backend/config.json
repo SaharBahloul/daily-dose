@@ -1,6 +1,6 @@
 {
   "max_input_chars": 280000,
-  "max_output_tokens": 16000,
+  "max_output_tokens": 32000,
   "max_calls": 4,
   "max_retries": 1,
   "minimum_articles": 18,

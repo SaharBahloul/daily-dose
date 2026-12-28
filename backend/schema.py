@@ -51,6 +51,7 @@ def with_evidence(evidence):
     for name in names:
         fields={key:value for key,value in properties.items() if (key not in vocabulary or name=='English Vocabulary') and (key!='region' or name=='World Today') and (key not in ('photo_query','photo_context_query') or name!='English Vocabulary')}
         sections[name]={'type':'array','items':{'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}}
+        if name in ('World Today','Startup Radar','Emerging Trends','Career Intelligence'):fields['summary']={**fields['summary'],'description':'Self-contained explanation of 80 to 140 words (several full sentences) using only the cited evidence; shorter only when that evidence is short'}
         if name=='Startup Radar':fields['event_date']={'type':'string','pattern':r'^\d{4}-\d{2}-\d{2}$'}
         # Vocabulary definitions are educational language knowledge tied to
         # retrieved usage. Generate eight candidates so invalid-item filtering can retain

@@ -8,6 +8,45 @@ from backend.freshness import history,prompt_history,section_fingerprint,canonic
 ROOT=Path(__file__).parent
 PARIS=ZoneInfo('Europe/Paris')
 
+DEVELOPMENT=re.compile(r"\b(raises?|raised|raising|secures?|secured|scores?|nabs?|lands|closes|funding|financing|seed|pre-seed|series [a-z]|venture debt|backs|backing|backed|acquires?|acquired|acquisition|buys?|merges?|launch(?:es|ed)?|unveils?|debuts?|introduces|partners?|partnership|expands?|expansion|opens|spinout|spins out|breakthrough|wins|shuts? down)\b",re.I)
+NOT_DEVELOPMENT=re.compile(r"\b(hacks?|hacked|hackers?|fraud|scams?|theft|stolen|cyberattack|lawsuit|sued|ipos in|regulators?|inspects?|myths?|trends|predictions|pipeline|opinion|interview|things to|how to|year in review)\b",re.I)
+
+def startup_development(*titles):
+    """True when a headline reports a company's own funding, product, deal or expansion."""
+    text=' '.join(t for t in titles if t)
+    return bool(DEVELOPMENT.search(text)) and not NOT_DEVELOPMENT.search(text)
+
+def prefer_developments(edition,evidence,floor):
+    """Remove off-topic Startup Radar items, but never go below floor because of it.
+
+    This is an editorial preference: any problem here returns the draft unchanged.
+    """
+    try:
+        draft=copy.deepcopy(edition);titles={r['id']:r.get('title','') for r in evidence};notes=[]
+        section=next(x for x in draft['sections'] if x['name']=='Startup Radar')
+        on_topic=lambda a:startup_development(a['headline'],*[titles.get(r,'') for r in a['source_ids']])
+        good=[a for a in section['items'] if on_topic(a)];weak=[a for a in section['items'] if not on_topic(a)]
+        keep=weak[:max(0,floor-len(good))]
+        notes=['Startup Radar / '+str(a.get('id','unknown'))+": not a company's own funding, product, deal or expansion; choose another startup" for a in weak if a not in keep]
+        section['items']=good+keep
+        if notes:print('Off-topic startup items removed: '+str(len(notes)),flush=True)
+        return draft,notes
+    except Exception as exc:
+        print('Startup preference skipped: '+type(exc).__name__,flush=True);return edition,[]
+
+DETAIL_SECTIONS=('World Today','Startup Radar','Emerging Trends','Career Intelligence')
+DETAIL_TARGET=450
+
+def thin_items(edition,evidence):
+    """Items shorter than their own evidence could support. Short sources are not penalised."""
+    size={r['id']:len(r.get('text','')) for r in evidence};thin=[]
+    for section in edition['sections']:
+        if section['name'] not in DETAIL_SECTIONS:continue
+        for a in section['items']:
+            available=sum(size.get(r,0) for r in a['source_ids'])
+            if len(a['summary'])<min(DETAIL_TARGET,available*0.5):thin.append(a['id'])
+    return thin
+
 def budget(evidence,previous,config):
     # Reserve room for instructions and the correction/audit prompt, not just feed text.
     remaining=config['max_input_chars']-len((ROOT/'prompt.txt').read_text())-len(json.dumps(prompt_history(previous)))-72000
@@ -18,7 +57,7 @@ def budget(evidence,previous,config):
     references=[r for r in evidence if r.get('kind')=='fact'][:6]
     priority={r['id'] for r in references}
     startup_candidates=[r for r in evidence if r.get('allowed_startup_report')]
-    startup_candidates.sort(key=lambda r:not bool(re.search(r'\b(raises?|raised|secures?|funding|seed|series [a-z]|launches|unveils|acquires|wins|breakthrough)\b',r.get('title',''),re.I)))
+    startup_candidates.sort(key=lambda r:not startup_development(r.get('title','')))
     background=[r for r in evidence if r.get('kind') not in ('fact','world','startup','innovation')]
     reporting=[r for r in evidence if r.get('allowed_current_news')][:7]+startup_candidates[:6]+background[:2]
     reporting+=startup_candidates[6:12]+[r for r in evidence if r.get('allowed_current_news')][7:13]+background[2:5]
@@ -203,6 +242,31 @@ def supported_draft(edition,evidence,day,previous=None):
     if notes:print('Discarded unsupported/incomplete items: '+str(len(notes)),flush=True)
     return draft,notes
 
+def expand_thin(edition,reviewed,evidence,day,config,previous,audit,startup_floor,check):
+    """Use one spare request to lengthen thin explanations.
+
+    The already valid edition is the fallback for every error, so asking for
+    more detail can never delay or prevent publication.
+    """
+    from backend import pipeline
+    try:
+        thin=thin_items(edition,evidence)
+        if len(thin)<3 or not pipeline._model_call_count or pipeline._model_call_count>=config['max_calls']:return edition,{}
+        print('One bounded request for more detail: '+str(len(thin))+' short explanations',flush=True)
+        draft=copy.deepcopy(reviewed)
+        draft['_validation_notes']=['DETAIL: This edition is already valid. Keep every item, id, headline, event_date and citation. Rewrite only the summary of these items as a fuller self-contained explanation of 80–140 words, using who, what, where, when, background and consequences that are explicitly in their cited evidence: '+', '.join(thin)+'. Add no number, name, date, motive or claim that the cited evidence does not contain. If the evidence is short, stay shorter rather than inventing. Return the complete seven-section edition JSON.']
+        # Short timeout, no retry: a slow optional request must not use up the job time.
+        longer,usage=audit(draft,evidence,day,{**config,'max_retries':0,'request_timeout_seconds':120},previous)
+        longer,_=supported_draft(longer,evidence,day,previous)
+        longer,_=prefer_developments(longer,evidence,startup_floor)
+        longer=check(longer)
+        same_or_more=all(len(b['items'])>=len(a['items']) for a,b in zip(edition['sections'],longer['sections']))
+        if same_or_more and len(thin_items(longer,evidence))<len(thin):
+            print('Fuller explanations passed every check.',flush=True);return longer,usage
+        print('Fuller version not better; keeping the valid edition.',flush=True);return edition,usage
+    except Exception as exc:
+        print('More detail unavailable: '+type(exc).__name__+'; keeping the valid edition.',flush=True);return edition,{}
+
 def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on_validated=None,topup=False):
     collected=collect_sources(config,now,request)
     research_usage={}
@@ -229,6 +293,11 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     # selection. Keeping them in the finite evidence budget tempted the model
     # to reuse them and crowded out genuinely unused developments.
     collected=[r for r in collected if (r.get('kind') not in ('startup','innovation') or r['allowed_startup_report']) and (r.get('kind')!='world' or r['allowed_current_news'])]
+    # With enough genuine company news, other startup-publication articles stay
+    # available as background but are not offered for Startup Radar.
+    developments=[r for r in collected if r['allowed_startup_report'] and startup_development(r.get('title',''))]
+    if len(developments)>=8:
+        for row in collected:row['allowed_startup_report']=row['allowed_startup_report'] and startup_development(row.get('title',''))
     evidence=budget(collected,previous,config)
     kinds={}
     for row in evidence:kinds[row['kind']]=kinds.get(row['kind'],0)+1
@@ -241,11 +310,14 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
     # Always perform a separate evidence-audit pass; it can correct unsupported prose, but not invent evidence.
     reviewed,usage2=audit(raw,evidence,day,config,previous)
     reviewed,discarded=supported_draft(reviewed,evidence,day,previous)
+    startup_floor=0 if topup else PARTIAL['minimums'][1]
+    reviewed,off_topic=prefer_developments(reviewed,evidence,startup_floor);discarded+=off_topic
     repair_usage={}
     def check(candidate,floors=None):
         return quality(trim_surplus(normalize_sections(candidate)),evidence,day,config,previous,floors)
     try:
         edition=check(reviewed,TOPUP if topup else None)
+        if not topup:edition,repair_usage=expand_thin(edition,reviewed,evidence,day,config,previous,audit,startup_floor,check)
     except ValueError as first_error:
         from backend import pipeline
         if topup:raise
@@ -257,6 +329,7 @@ def run_pipeline(config,day,now,previous,request,generate,audit,research=None,on
             try:
                 corrected,repair_usage=audit(draft,evidence,day,config,previous)
                 corrected,discarded=supported_draft(corrected,evidence,day,previous)
+                corrected,off_topic=prefer_developments(corrected,evidence,startup_floor);discarded+=off_topic
                 candidates.insert(0,corrected);reviewed=corrected
             except Exception as exc:
                 # The first draft already passed its own complete audit.

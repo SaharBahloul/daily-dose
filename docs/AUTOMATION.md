@@ -42,3 +42,7 @@ See [EXTERNAL_SCHEDULER.md](EXTERNAL_SCHEDULER.md). A small Workers Free timer i
 A full edition is always attempted first, including its one bounded correction. If a quota is still missed, every item that passed the citation, number, date, freshness and separate audit checks is published, provided each of the five reader sections has content (at least 3 news from 2 regions, 2 startups, 1 trend or career item, 3 words, 1 fact, 10 items in total). Below that, nothing is published and the previous edition stays online.
 
 While a partial edition is live, the watchdog dispatches the normal workflow for up to four hours. It searches only for additions to the short sections, audits them, keeps the live text unchanged and publishes through the revision-preserving refresh RPC. A failed or empty top-up leaves the live edition as it is.
+
+## Editorial preferences that never block
+
+After the audit, Startup Radar items that are not a company's own funding, product, deal or expansion are removed, but never below the partial-edition floor of two. If at least three news, startup, trend or career texts are much shorter than their sources allow, one spare AI request may lengthen them. The longer version must pass every check; any error or weaker result keeps the already valid edition. Sources that only provide a short public excerpt keep a short text.

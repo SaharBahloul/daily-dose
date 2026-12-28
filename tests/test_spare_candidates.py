@@ -63,7 +63,7 @@ class SpareCandidateTests(unittest.TestCase):
         for section,changes in [(6,{'summary':'An unsupported year 1990 appears in this explanation.'}),(1,{'summary':'An acquisition announced with unsupported figure 9999999.'}),(0,{'source_ids':[],'evidence_quotes':[]})]:
             extra=copy.deepcopy(e['sections'][section]['items'][0]);extra.update({'id':'bad-'+str(section),'headline':'Bad extra '+str(section)},**changes);e['sections'][section]['items'].insert(0,extra)
         generate=Mock(side_effect=lambda *a:(copy.deepcopy(e),{}));audit=Mock(side_effect=lambda *a:(copy.deepcopy(e),{}))
-        with patch('backend.automation.collect_sources',return_value=s),patch.object(pipeline,'_model_call_count',2):
+        with patch('backend.automation.collect_sources',return_value=s),patch('backend.automation.prefer_developments',side_effect=lambda e,*_:(e,[])),patch('backend.automation.thin_items',return_value=[]),patch.object(pipeline,'_model_call_count',2):
             result,_,_=run_pipeline(config,e['edition_date'],datetime(2026,12,23,tzinfo=ZoneInfo('Europe/Paris')),{},lambda *a,**k:{},generate,audit)
         self.assertEqual(audit.call_count,1)
         self.assertFalse([a['id'] for x in result['sections'] for a in x['items'] if a['id'].startswith('bad-')])
